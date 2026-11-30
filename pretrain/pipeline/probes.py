@@ -29,13 +29,13 @@ def probe(encoder, dataset, config, output, epoch, device, budget, *, tracker=No
     root = output / "probes" / str(epoch)
     root.mkdir(parents=True, exist_ok=False)
     train = Windows(dataset, "train")
-    x, y, _ = features(encoder, train, config, device, budget)
+    train_x, train_y, _ = features(encoder, train, config, device, budget)
     validation = Windows(dataset, "validation")
-    val_x, val_y, _ = features(encoder, validation, config, device, budget)
+    val_x, val_y, val_ids = features(encoder, validation, config, device, budget)
     classifier = fit_readout(
-        x, y, val_x, val_y, config, root, budget, settings=config.get("linear_probe")
+        train_x, train_y, val_x, val_y, config, root, budget, settings=config.get("linear_probe")
     )
-    del x
+    del train_x
     scores = {
         "purpose": "diagnostic_only",
         "epoch": epoch,
@@ -43,8 +43,11 @@ def probe(encoder, dataset, config, output, epoch, device, budget, *, tracker=No
     }
     roles = ["validation"] + (["test"] if config.get("diagnostic_test_probes") else [])
     for role in roles:
-        view = Windows(dataset, role)
-        x, y, identities = features(encoder, view, config, device, budget)
+        if role == "validation":
+            x, y, identities = val_x, val_y, val_ids
+        else:
+            view = Windows(dataset, role)
+            x, y, identities = features(encoder, view, config, device, budget)
         probability = classifier.predict_proba(x)
         scores[role] = classification(y, probability)
         if tracker:
