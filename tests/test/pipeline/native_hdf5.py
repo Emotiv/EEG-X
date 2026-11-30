@@ -77,7 +77,6 @@ def test_dreamer_native_ratings_do_not_require_a_processed_artifact(tmp_path, mo
     rows = list(adapter.recordings())
     assert [row["label"] for row in rows] == [0, 1]
     assert adapter.label_evidence["threshold"] == 3
-    assert "optional_archive_audit" not in adapter.label_evidence
 
 
 def test_tuev_native_annotations_do_not_require_a_processed_artifact(tmp_path, monkeypatch):
@@ -104,4 +103,3 @@ def test_tuev_native_annotations_do_not_require_a_processed_artifact(tmp_path, m
     assert row["subject"] == "001"
     assert row["events"] == [(64, 1), (576, 0)]
     assert adapter.label_evidence["native_map"] == {"1": 1, "2": 1, "3": 1, "6": 0}
-    assert "optional_archive_audit" not in adapter.label_evidence

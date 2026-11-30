@@ -6,7 +6,6 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass
-from enum import Enum
 from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
@@ -34,59 +33,8 @@ EMOTIV_EPOC_CHANNEL_NAMES = (
     "AF4",
 )
 
-LEGACY_CHANNEL_EMBEDDING_CAPACITY = 145
-
-
-class ChannelIndexing(str, Enum):
-    """Supported policies for turning dataset channels into model identities."""
-
-    DATASET_CONFIG = "dataset_config"
-    EMOTIV_ORDER = "emotiv_order"
-    STEEGFORMER = "steegformer"
-    EEGX_CATALOG = "steegformer"
-    SPATIAL_VOCABULARY = "spatial_vocabulary"
-
-
-DEFAULT_CHANNEL_INDEXING = ChannelIndexing.DATASET_CONFIG.value
-CHANNEL_INDEXING_CHOICES = (
-    ChannelIndexing.DATASET_CONFIG.value,
-    ChannelIndexing.EMOTIV_ORDER.value,
-    ChannelIndexing.STEEGFORMER.value,
-    "eegx_catalog",
-    ChannelIndexing.SPATIAL_VOCABULARY.value,
-)
-
-
 class ChannelVocabularyError(ValueError):
     """Raised when a channel-vocabulary artifact violates its schema."""
-
-
-def normalize_channel_indexing(
-    channel_indexing: str | ChannelIndexing,
-) -> ChannelIndexing:
-    """Normalize a CLI or API value into the typed indexing policy."""
-    if isinstance(channel_indexing, ChannelIndexing):
-        return channel_indexing
-    normalized = str(channel_indexing).strip().lower()
-    if normalized == "eegx_catalog":
-        normalized = ChannelIndexing.STEEGFORMER.value
-    try:
-        return ChannelIndexing(normalized)
-    except ValueError as error:
-        raise ValueError(
-            f"Unknown channel indexing policy {channel_indexing!r}; "
-            f"expected one of {CHANNEL_INDEXING_CHOICES}."
-        ) from error
-
-
-def channel_embedding_capacity(
-    channel_indexing: str | ChannelIndexing,
-) -> int:
-    """Return the learned channel-table capacity required by a policy."""
-    policy = normalize_channel_indexing(channel_indexing)
-    if policy is ChannelIndexing.SPATIAL_VOCABULARY:
-        return load_channel_vocabulary().embedding_capacity
-    return LEGACY_CHANNEL_EMBEDDING_CAPACITY
 
 
 def normalize_channel_name(channel_name: object) -> str:

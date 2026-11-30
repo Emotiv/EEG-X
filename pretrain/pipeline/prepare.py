@@ -94,10 +94,6 @@ def main():
         required=True,
     )
     parser.add_argument("--raw", required=True)
-    parser.add_argument("--label-artifact")
-    parser.add_argument(
-        "--label-config", help="Archived experiment configuration for rating conversion"
-    )
     parser.add_argument("--output", required=True)
     parser.add_argument("--reference-proof", help="Verified original-array row lineage JSON")
     parser.add_argument("--workers", type=int, default=1, help="CPU preprocessing workers")
@@ -123,7 +119,7 @@ def main():
         elif args.task == "dreamer_arousal":
             from .adapters.dreamer import Dreamer
 
-            adapter = Dreamer(args.raw, args.label_artifact, args.label_config)
+            adapter = Dreamer(args.raw)
         elif args.task == "tuab":
             from .adapters.tuab import Tuab
 
@@ -139,7 +135,7 @@ def main():
         elif args.task == "tuev_binary":
             from .adapters.tuev import Tuev
 
-            adapter = Tuev(args.raw, args.label_artifact)
+            adapter = Tuev(args.raw)
         else:
             from .adapters.crowdsourced import Crowdsourced
 
