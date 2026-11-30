@@ -9,42 +9,29 @@ from pretrain.models.attention import CrossAttnTRMBlock, MultiHeadAttention, Tra
 
 
 class Encoder(nn.Module):
-    def __init__(self, config):
-        super(Encoder, self).__init__()
-        d_model = config["emb_size"]
-        attn_heads = config["num_heads"]
-        d_ffn = config["dim_ff"]
-        layers = config["layers"]
-        dropout = config["dropout"]
-        enable_res_parameter = True
-        # TRMs
+    def __init__(self, width, *, heads, depth, dropout):
+        super().__init__()
         self.TRMs = nn.ModuleList(
-            [
-                TransformerBlock(d_model, attn_heads, d_ffn, enable_res_parameter, dropout)
-                for i in range(layers)
-            ]
+            TransformerBlock(width, heads, width * 4, True, dropout) for _ in range(depth)
         )
 
-    def forward(self, x):
-        for TRM in self.TRMs:
-            x = TRM(x, mask=None)
-        return x
+    def forward(self, tokens):
+        for block in self.TRMs:
+            tokens = block(tokens, mask=None)
+        return tokens
 
 
 class Predictor(nn.Module):
-    def __init__(self, d_model, attn_heads, d_ffn, enable_res_parameter, layers):
-        super(Predictor, self).__init__()
+    def __init__(self, width, *, heads, depth):
+        super().__init__()
         self.layers = nn.ModuleList(
-            [
-                CrossAttnTRMBlock(d_model, attn_heads, d_ffn, enable_res_parameter)
-                for i in range(layers)
-            ]
+            CrossAttnTRMBlock(width, heads, width * 4, True) for _ in range(depth)
         )
 
-    def forward(self, rep_visible, rep_mask_token):
-        for TRM in self.layers:
-            rep_mask_token = TRM(rep_visible, rep_mask_token)
-        return rep_mask_token
+    def forward(self, visible, masked):
+        for block in self.layers:
+            masked = block(visible, masked)
+        return masked
 
 
 class EEGXEncoder(nn.Module):
@@ -68,15 +55,7 @@ class EEGXEncoder(nn.Module):
         vocabulary = load_channel_vocabulary()
         self.channel_embedding = FixedChannelEmbedding(vocabulary, width)
         self.norm = RMSNorm(width, backend=normalization_backend)
-        self.contex_encoder = Encoder(
-            {
-                "emb_size": width,
-                "num_heads": heads,
-                "dim_ff": width * 4,
-                "layers": depth,
-                "dropout": dropout,
-            }
-        )
+        self.contex_encoder = Encoder(width, heads=heads, depth=depth, dropout=dropout)
         _prepare_paper_transformer(self.contex_encoder, normalization_backend)
 
     def set_normalization_backend(self, backend):
@@ -180,16 +159,8 @@ class EEGXReconstruction(nn.Module):
         self.encoder = EEGXEncoder(width, depth, heads, dropout, normalization_backend=normalization_backend)
         self.mask_token = nn.Parameter(torch.empty(width))
         nn.init.normal_(self.mask_token, std=0.02)
-        self.Predictor = Predictor(width, heads, width * 4, True, 1)
-        self.Decoder = Encoder(
-            {
-                "emb_size": width,
-                "num_heads": 8,
-                "dim_ff": width * 4,
-                "layers": 4,
-                "dropout": dropout,
-            }
-        )
+        self.Predictor = Predictor(width, heads=heads, depth=1)
+        self.Decoder = Encoder(width, heads=8, depth=4, dropout=dropout)
         _prepare_paper_transformer(self.Predictor, normalization_backend)
         _prepare_paper_transformer(self.Decoder, normalization_backend)
         self.reconstruction_head = nn.Linear(width, 32)
