@@ -120,7 +120,7 @@ def test_benchmark_rejects_an_invalid_device_before_any_gpu_query(tmp_path, gpu)
 
 
 def test_gpu_zero_reaches_the_availability_check(tmp_path, monkeypatch):
-    from eegx.gpu import GpuBusy
+    from eegx.training.benchmark import GpuBusy
 
     (tmp_path / "budget.json").write_text("{}")
     selected = []

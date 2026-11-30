@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from eegx import gpu
+from eegx.training import benchmark as gpu
 
 
 @pytest.mark.parametrize(

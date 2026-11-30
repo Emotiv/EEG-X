@@ -50,7 +50,7 @@ def process_memory():
 
 
 def worker(path, gpu, output):
-    from eegx.gpu import available_gpu, gpu_snapshot
+    from eegx.training.benchmark import available_gpu, gpu_snapshot
 
     state = gpu_snapshot(gpu)
     os.environ['CUDA_VISIBLE_DEVICES'] = available_gpu(gpu, allow_busy=True)
