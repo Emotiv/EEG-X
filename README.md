@@ -149,14 +149,28 @@ For native recording preparation, see `python main.py prepare --help`.
 
 ## Project layout
 
-- `main.py`: commands for training, preparing data and creating fixed splits.
-- `eegx/model/`: EEG-X model and spatial encoding.
-- `eegx/data/`: dataset adapters, preprocessing, HDF5 access and splits.
-- `eegx/data/batching.py`: deterministic batches and device transfers.
-- `eegx/runner.py`: validates configurations and starts each run.
-- `eegx/training/pretrain.py`: pretraining loop and checkpoint selection.
-- `eegx/training/`: fine-tuning, evaluation and experiment utilities.
-- `configs/`: experiment configurations; `tests/`: automated checks.
+```text
+EEG-X/
+├── eegx/                     # Model, data and training code
+│   ├── model/                # EEG-X architecture and spatial encoding
+│   ├── data/                 # Dataset adapters, preprocessing and splits
+│   ├── training/             # Pretraining, fine-tuning and evaluation
+│   ├── optimizers/           # Training optimizers
+│   ├── normalization/        # PyTorch and CUDA normalization
+│   ├── senloc_file/          # Electrode positions and channel identities
+│   └── runner.py             # Validate configuration and start runs
+├── configs/                  # YAML configurations for each experiment
+├── data/                     # Dataset release metadata and split protocol
+├── tools/model_study/        # Model-size comparison and FLOP tools
+├── tests/                    # Automated checks
+├── docs/                     # Model and project documentation
+├── notebooks/                # Exploratory notebooks
+├── Figs/                     # Figures used in the documentation
+├── main.py                   # Train, prepare and split commands
+├── run_paper.sh              # Run the paper experiments in order
+├── pyproject.toml            # Python dependencies and tool settings
+└── README.md                 # Project overview and usage
+```
 
 ## Reproduce training
 
