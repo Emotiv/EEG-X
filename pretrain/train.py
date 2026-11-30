@@ -1,7 +1,6 @@
 """Train one EEG-X configuration directly from YAML."""
 
 from contextlib import nullcontext
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -195,18 +194,16 @@ def run_config(path):
     if "seeds" in settings:
         return run_seeds(settings)
     device = settings["device"]
+    gpu = None
     if device != "cpu":
-        from pretrain.gpu import available_gpu, gpu_snapshot
+        from pretrain.gpu import TrainingGpu
 
-        physical_gpu = int(device.split(":")[1])
-        os.environ["CUDA_VISIBLE_DEVICES"] = available_gpu(
-            physical_gpu, allow_busy=settings["shared_gpu"]
+        gpu = TrainingGpu.select(
+            device, shared=settings["shared_gpu"], concurrent_runs=settings["concurrent_gpu_runs"]
         )
-        initial_gpu = gpu_snapshot(physical_gpu)
-        os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
         device = "cuda:0"
 
-    from pretrain.pipeline.budget import Budget, NoGpuBudget
+    from pretrain.pipeline.budget import NoGpuBudget
     from pretrain.pipeline.data import Windows
     from pretrain.pipeline.splits import validate_prepared_input, validate_run_dataset, select_split
     from pretrain.pipeline.training import run
@@ -222,13 +219,9 @@ def run_config(path):
     validate_prepared_input(source.metadata)
     stage = settings["stage"]
     config = resolve_run_config(settings, source.metadata)
-    if device != "cpu":
-        config["gpu_policy"] = {
-            "physical_gpu": physical_gpu,
-            "shared": settings["shared_gpu"],
-            "concurrent_runs": settings["concurrent_gpu_runs"],
-        }
-    if device == "cpu" and config["precision"] != "fp32":
+    if gpu is not None:
+        config["gpu_policy"] = gpu.policy()
+    elif config["precision"] != "fp32":
         raise ValueError("CPU training requires precision: fp32")
     root = Path(settings["output"])
     if root.exists():
@@ -259,17 +252,7 @@ def run_config(path):
 
             config["source_run_id"] = json.loads(receipt.read_text())["id"]
         config["source_task"] = payload["contract"]["dataset_identity"]["task"]
-    budget = NoGpuBudget()
-    if device != "cpu":
-        ledger = Path(settings["budget"])
-        if not (ledger / "budget.json").is_file():
-            raise FileNotFoundError(
-                f"Shared budget ledger does not exist: {ledger / 'budget.json'}"
-            )
-        budget = Budget.from_ledger(
-            ledger, setup_seconds=300, max_concurrent=settings["concurrent_gpu_runs"]
-        )
-        budget.initialize()
+    budget = gpu.open_budget(settings["budget"]) if gpu is not None else NoGpuBudget()
 
     root.mkdir(parents=True, exist_ok=False)
     dataset = select_split(
@@ -294,8 +277,8 @@ def run_config(path):
             sort_keys=False,
         )
     )
-    signals = budget.stop_on_signals() if device != "cpu" else nullcontext()
-    lease = budget.lease() if device != "cpu" else nullcontext()
+    signals = budget.stop_on_signals() if gpu is not None else nullcontext()
+    lease = budget.lease() if gpu is not None else nullcontext()
     with (
         signals,
         lease,
@@ -308,13 +291,7 @@ def run_config(path):
             resume=settings.get("resume"),
         ) as tracker,
     ):
-        from pretrain.gpu import record_runtime
-
-        monitoring = (
-            record_runtime(root, physical_gpu, initial_gpu, tracker)
-            if device != "cpu"
-            else nullcontext()
-        )
+        monitoring = gpu.monitor(root, tracker) if gpu is not None else nullcontext()
         with monitoring:
             kwargs = {"device": device, "budget": budget, "tracker": tracker}
             if stage == "pretrain":
