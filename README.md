@@ -160,8 +160,9 @@ For native recording preparation, see `python main.py prepare --help`.
 
 ## Reproduce training
 
-Configs default to `cuda:0`. In `configs/`, set the local device, output, budget
-and W&B account for your machine.
+Configs default to `cuda:0`. Set `device` to the CUDA device visible to PyTorch
+(for example, `cuda:1` for the second visible GPU). In `configs/`, also set the
+output, budget and W&B account for your machine.
 Paths resolve beside each YAML. Keep dataset identities, saved splits and training
 settings unchanged. Use the existing budget ledger for an ongoing study.
 Authenticate with `wandb login`, or set `wandb.enabled: false` for local logs.

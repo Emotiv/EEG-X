@@ -1,6 +1,7 @@
 """Train one EEG-X configuration directly from YAML."""
 
 from contextlib import nullcontext
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -96,9 +97,9 @@ def read_config(path):
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a path or null")
             settings[name] = str((path.parent / value).resolve())
-    device = settings.setdefault("device", "cuda:1")
+    device = settings.setdefault("device", "cuda:0")
     if not isinstance(device, str) or not re.fullmatch(r"cpu|cuda:[0-9]+", device):
-        raise ValueError("device must be cpu or cuda:<physical GPU index>")
+        raise ValueError("device must be cpu or cuda:<visible GPU index>")
     if device != "cpu" and not settings.get("budget"):
         raise ValueError("CUDA training requires the existing shared budget path")
     stage = settings.setdefault("stage", "pretrain")
@@ -193,16 +194,10 @@ def run_config(path):
     if "seeds" in settings:
         return run_seeds(settings)
     device = settings["device"]
-    gpu = None
     if device != "cpu":
-        from eegx.gpu import TrainingGpu
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
-        gpu = TrainingGpu.select(
-            device, shared=settings["shared_gpu"], concurrent_runs=settings["concurrent_gpu_runs"]
-        )
-        device = "cuda:0"
-
-    from eegx.training.budget import NoGpuBudget
+    from eegx.training.budget import Budget, NoGpuBudget
     from eegx.data.dataset import DatasetReference, Windows, open_dataset
     from eegx.data.splits import select_split, validate_prepared_input, validate_run_dataset
     from eegx.tracking import track
@@ -216,9 +211,7 @@ def run_config(path):
     validate_prepared_input(train.metadata)
     stage = settings["stage"]
     config = resolve_run_config(settings, train.metadata)
-    if gpu is not None:
-        config["gpu_policy"] = gpu.policy()
-    elif config["precision"] != "fp32":
+    if device == "cpu" and config["precision"] != "fp32":
         raise ValueError("CPU training requires precision: fp32")
     root = Path(settings["output"])
     if root.exists():
@@ -234,7 +227,17 @@ def run_config(path):
             raise FileNotFoundError(f"Pretraining checkpoint does not exist: {checkpoint}")
         config.update(pretraining_metadata(checkpoint, config, train.metadata, stage=stage))
     validate_run_dataset(config, train.metadata)
-    budget = gpu.open_budget(settings["budget"]) if gpu is not None else NoGpuBudget()
+    if device == "cpu":
+        budget = NoGpuBudget()
+    else:
+        import torch
+
+        uuid = str(torch.cuda.get_device_properties(device).uuid)
+        budget = Budget.from_ledger(
+            settings["budget"], device=f"GPU-{uuid}", setup_seconds=300,
+            max_concurrent=settings["concurrent_gpu_runs"],
+        )
+        budget.initialize()
 
     root.mkdir(parents=True, exist_ok=False)
     select_split(dataset, root)
@@ -248,8 +251,8 @@ def run_config(path):
             sort_keys=False,
         )
     )
-    signals = budget.stop_on_signals() if gpu is not None else nullcontext()
-    lease = budget.lease() if gpu is not None else nullcontext()
+    signals = budget.stop_on_signals() if device != "cpu" else nullcontext()
+    lease = budget.lease() if device != "cpu" else nullcontext()
     with (
         signals,
         lease,
@@ -262,21 +265,19 @@ def run_config(path):
             resume=resume,
         ) as tracker,
     ):
-        monitoring = gpu.monitor(root, tracker) if gpu is not None else nullcontext()
-        with monitoring:
-            kwargs = {"device": device, "budget": budget, "tracker": tracker}
-            output = root / "training"
-            if stage == "pretrain":
-                from eegx.training import pretrain as training
+        kwargs = {"device": device, "budget": budget, "tracker": tracker}
+        output = root / "training"
+        if stage == "pretrain":
+            from eegx.training import pretrain as training
 
-                return training.run(config, dataset, output, resume=resume, **kwargs)
-            if stage == "finetune":
-                from eegx.training import finetuning
+            return training.run(config, dataset, output, resume=resume, **kwargs)
+        if stage == "finetune":
+            from eegx.training import finetuning
 
-                return finetuning.run(config, dataset, checkpoint, output, resume=resume, **kwargs)
-            from eegx.training import linear_probe
+            return finetuning.run(config, dataset, checkpoint, output, resume=resume, **kwargs)
+        from eegx.training import linear_probe
 
-            return linear_probe.run(config, dataset, checkpoint, output, **kwargs)
+        return linear_probe.run(config, dataset, checkpoint, output, **kwargs)
 
 
 def run_seeds(settings):
