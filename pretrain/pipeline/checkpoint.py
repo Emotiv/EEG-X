@@ -146,7 +146,6 @@ def save(path, payload):
     partial.replace(path)
 
 
-
 def save_selected(path, payload):
     """Keep the prior selection until the matching training snapshot is durable."""
     path = Path(path)
@@ -160,26 +159,36 @@ def save_selected(path, payload):
     save(path, payload)
 
 
+def _same_training_run(saved, current):
+    if not isinstance(saved, dict) or saved.get("dataset_identity") != current["dataset_identity"]:
+        return False
+    saved_config = saved.get("config")
+    if not isinstance(saved_config, dict):
+        return False
+    # GPU admission is independent of the model, optimizer and split.
+    return {key: value for key, value in saved_config.items() if key != "gpu_policy"} == {
+        key: value for key, value in current["config"].items() if key != "gpu_policy"
+    }
+
+
 def restore_selected(resume, output, expected_contract, epoch):
     """Restore the selection referenced by a training snapshot, if one exists."""
     if epoch is None:
         return
     parent = Path(resume).parent
-    selected = parent / "best.pth"
-    if selected.exists():
-        candidate = torch.load(selected, map_location="cpu", weights_only=True)
-        if candidate.get("epoch") == epoch:
-            if candidate.get("contract") != expected_contract:
-                raise ValueError("Resume rejected: selected checkpoint contract differs")
-            save(Path(output) / "best.pth", candidate)
-            return
-    archived = parent / ".previous-best.pth"
-    if archived.exists():
-        candidate = torch.load(archived, map_location="cpu", weights_only=True)
-        if candidate.get("epoch") == epoch and candidate.get("contract") == expected_contract:
-            save(Path(output) / "best.pth", candidate)
-            return
+    for name in ("best.pth", ".previous-best.pth"):
+        path = parent / name
+        if not path.is_file():
+            continue
+        candidate = torch.load(path, map_location="cpu", weights_only=True)
+        if candidate.get("epoch") != epoch:
+            continue
+        if not _same_training_run(candidate.get("contract"), expected_contract):
+            raise ValueError("Resume rejected: selected checkpoint is from a different training run")
+        save(Path(output) / "best.pth", candidate)
+        return
     raise ValueError("Resume rejected: selected checkpoint is missing or mismatched")
+
 
 def restore_rng(payload):
     rng = payload["rng"]
@@ -195,7 +204,7 @@ def restore_rng(payload):
             state["cached_gaussian"],
         )
     )
-    if rng["cuda_rng"]:
+    if rng["cuda_rng"] and torch.cuda.is_initialized():
         torch.cuda.set_rng_state_all(rng["cuda_rng"])
 
 
@@ -211,8 +220,8 @@ def snapshot(model, optimizer, state, run_contract):
 
 def load(path, expected_contract):
     value = torch.load(path, map_location="cpu", weights_only=True)
-    if value.get("contract") != expected_contract:
-        raise ValueError("Resume rejected: code, data, configuration or environment changed")
+    if not _same_training_run(value.get("contract"), expected_contract):
+        raise ValueError("Resume rejected: training settings or dataset split changed")
     return value
 
 

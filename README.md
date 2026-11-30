@@ -221,7 +221,10 @@ validation balanced accuracy, then evaluate test once. Embedded test probes are 
 
 Each output saves resolved config, split identity, checkpoints, history and predictions.
 To resume, set a scalar `seed`, set `resume` to its `training/last.pth`, and use a fresh
-output with the same source, environment, data and training settings.
+output with the same training settings and saved dataset split. Resume restores optimizer
+state and training progress. Use `checkpoint` with a compatible `training/best.pth` to
+start linear probing or fine-tuning. Source and software versions are recorded for
+reproduction. A different source revision alone does not prevent loading a checkpoint.
 
 ## Checks
 
@@ -229,4 +232,4 @@ output with the same source, environment, data and training settings.
 uv run --locked --no-active python -m pytest -q
 ```
 
-Prepared-data recipe and catalog names describe the signal operations and sample policy. Validation checks the recorded operations and catalog content, so historical display names do not require rewriting existing datasets. Source and checkpoint hashes remain strict; use a matching frozen source snapshot to resume an existing run.
+Prepared-data recipe and catalog names describe the signal operations and sample policy. Validation checks the recorded operations and catalog content, so historical display names do not require rewriting existing datasets.

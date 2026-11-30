@@ -48,7 +48,7 @@ def invoke(config, cwd):
 
 
 @pytest.mark.parametrize("normalization_backend", [None, "triton"])
-def test_yaml_command_trains_and_resumes_one_model_without_a_study(tmp_path, normalization_backend):
+def test_yaml_command_resumes_a_model_from_an_older_source(tmp_path, normalization_backend):
     prepared_fixture(tmp_path / "data")
     path = tmp_path / "train.yaml"
     settings = {
@@ -91,6 +91,12 @@ def test_yaml_command_trains_and_resumes_one_model_without_a_study(tmp_path, nor
     if normalization_backend is not None:
         assert payload["contract"]["config"]["normalization_backend"] == normalization_backend
         assert payload["model"]["_extra_state"]["normalization_backend"] == normalization_backend
+
+    for filename in ("last.pth", "best.pth"):
+        checkpoint = output / "training" / filename
+        saved = torch.load(checkpoint, weights_only=True)
+        saved["contract"].update(source="older-source", torch="older-torch")
+        torch.save(saved, checkpoint)
 
     # Launch from another directory to ensure YAML-relative paths stay stable.
     resumed = yaml.safe_load((output / "config.yaml").read_text())

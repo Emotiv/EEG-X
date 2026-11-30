@@ -4,7 +4,7 @@ import re
 
 import torch
 
-from pretrain.pipeline.checkpoint import dataset_identity, set_seed, stream_seed, software_contract
+from pretrain.pipeline.checkpoint import dataset_identity, set_seed, stream_seed
 from pretrain.models.factory import Classifier, create_model, resolve_model_config
 
 
@@ -56,8 +56,6 @@ def validate_pretraining_source(payload, config, manifest, *, mode):
 
 def load_encoder(checkpoint, *, normalization_backend=None):
     payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    if any(payload["contract"].get(key) != value for key, value in software_contract().items()):
-        raise ValueError("Selected checkpoint code or environment differs from this pipeline")
     model = create_model(payload["config"])
     model.load_state_dict(payload["model"], strict=True)
     if normalization_backend is not None:

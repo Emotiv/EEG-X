@@ -164,7 +164,7 @@ def test_main_accepts_the_matching_paper_source(tmp_path, source_task, target_ta
     assert not (paper_output / "wandb.json").exists()
 
 
-def test_fused_norm_checkpoint_transfers_to_probe_and_finetune(tmp_path):
+def test_older_fused_norm_checkpoint_transfers_to_probe_and_finetune(tmp_path):
     import torch
 
     from pretrain.pipeline.downstream import classifier
@@ -177,6 +177,8 @@ def test_fused_norm_checkpoint_transfers_to_probe_and_finetune(tmp_path):
     payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
     assert payload["config"]["normalization_backend"] == "triton"
     assert payload["model"]["_extra_state"]["normalization_backend"] == "triton"
+    payload["contract"].update(source="older-source", triton="older-triton")
+    torch.save(payload, checkpoint)
     model, _ = classifier(checkpoint, 2, 241)
     assert model.encoder.normalization_backend == "triton"
     assert model.head[0].backend == "triton"
