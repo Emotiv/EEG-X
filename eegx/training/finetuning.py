@@ -1,7 +1,6 @@
 """Full supervised fine-tuning with validation-only model selection."""
 
 import copy
-import math
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +31,8 @@ from eegx.training.downstream import (
 )
 from eegx.metrics import LossTotals, classification
 from eegx.training.selection import selection_metadata
+from eegx.training.schedule import warmup_cosine
+from eegx.training.validation import log_classification_validation
 from eegx.data.splits import validate_run_dataset
 from eegx.metadata import atomic_json
 
@@ -54,14 +55,6 @@ def predictions(model, view, config, device, budget):
             labels.append(batch["label"].numpy())
             identities.extend(batch["window_id"])
     return np.concatenate(labels), np.concatenate(values), identities
-
-
-def learning_rate(progress, epochs, warmup=5, *, peak_lr=PEAK_LR, minimum_lr=MINIMUM_LR):
-    warmup = min(warmup, max(0, epochs - 1))
-    if warmup and progress <= warmup:
-        return peak_lr * progress / warmup
-    ratio = min(1.0, (progress - warmup) / max(1, epochs - warmup))
-    return minimum_lr + (peak_lr - minimum_lr) * (1 + math.cos(math.pi * ratio)) / 2
 
 
 def run(
@@ -177,10 +170,10 @@ def run(
                         continue
                     budget.check()
                     optimizer.zero_grad(set_to_none=True)
-                    rate = learning_rate(
+                    rate = warmup_cosine(
                         epoch + (index + 1) / len(loader),
                         config["epochs"],
-                        warmup=warmup,
+                        warmup,
                         peak_lr=settings["lr"],
                         minimum_lr=minimum_lr,
                     )
@@ -222,20 +215,11 @@ def run(
                 save(output / "last.pth", snapshot(model, optimizer, state, provenance))
                 labels, probabilities, _ = predictions(model, validation, config, device, budget)
                 scores = classification(labels, probabilities)
-                print(
-                    f"epoch={epoch + 1} train_loss={state['epoch_loss'] / state['epoch_samples']:.6f} "
-                    f"val_loss={scores['loss']:.6f} val_bal_acc={scores['balanced_accuracy']:.6f}",
-                    flush=True,
+                log_classification_validation(
+                    tracker, epoch=epoch + 1,
+                    train_loss=state["epoch_loss"] / state["epoch_samples"],
+                    labels=labels, probabilities=probabilities, scores=scores,
                 )
-                if tracker:
-                    tracker.log(
-                        {
-                            "epoch": epoch + 1,
-                            "train/loss_epoch": state["epoch_loss"] / state["epoch_samples"],
-                            **{f"val/{key}": value for key, value in scores.items()},
-                        }
-                    )
-                    tracker.confusion(labels, probabilities, prefix="val", epoch=epoch + 1)
                 state["history"].append(
                     {
                         "epoch": epoch + 1,

@@ -27,6 +27,7 @@ from eegx.data.batching import batches, chunks, to_device
 from eegx.data.dataset import Windows, open_dataset
 from eegx.metrics import LossTotals
 from eegx.training.selection import ValidationSelection
+from eegx.training.schedule import warmup_cosine
 from eegx.data.splits import validate_run_dataset
 from eegx.model.factory import attention_backends, create_model, masks, resolve_model_config
 from eegx.metadata import atomic_json
@@ -139,25 +140,6 @@ def optimizer_for(model, settings=None):
     )
 
 
-def schedule(
-    epoch,
-    batch,
-    batches,
-    epochs,
-    *,
-    warmup_epochs=10,
-    peak_lr=PEAK_LR,
-    minimum_lr=MINIMUM_LR,
-):
-    """Single warmup and cosine schedule; optimizer state never restarts."""
-    peak, minimum = peak_lr, minimum_lr
-    progress = epoch + (batch + 1) / batches
-    if epoch < warmup_epochs:
-        return peak * progress / max(1, warmup_epochs)
-    ratio = min(1.0, (progress - warmup_epochs) / max(1.0, epochs - warmup_epochs))
-    return minimum + (peak - minimum) * 0.5 * (1 + math.cos(math.pi * ratio))
-
-
 def run(config, dataset, output, *, device="cpu", budget=None, resume=None, tracker=None):
     config = resolve_training_config(config)
     budget = budget or NoGpuBudget()
@@ -266,12 +248,10 @@ def run(config, dataset, output, *, device="cpu", budget=None, resume=None, trac
                         continue
                     budget.check()
                     optimizer.zero_grad(set_to_none=True)
-                    rate = schedule(
-                        epoch,
-                        index,
-                        len(loader),
+                    rate = warmup_cosine(
+                        epoch + (index + 1) / len(loader),
                         config["epochs"],
-                        warmup_epochs=warmup,
+                        warmup,
                         peak_lr=config["optimizer"]["lr"],
                         minimum_lr=config["scheduler"]["minimum_lr"],
                     )

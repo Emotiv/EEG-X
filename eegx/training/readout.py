@@ -12,6 +12,7 @@ from eegx.checkpoint import save, stream_seed, write_history
 from eegx.data.batching import evaluation_batches
 from eegx.metrics import classification
 from eegx.training.selection import selection_metadata
+from eegx.training.validation import log_classification_validation
 
 
 def encode_windows(encoder, view, config, device, budget):
@@ -134,21 +135,11 @@ def fit_readout(
                 probability = model(validation_x).softmax(-1).numpy()
             scores = classification(val_y, probability)
             history.append({"epoch": epoch, "train_loss": total / len(x), "validation": scores})
-            print(
-                f"linear_probe epoch={epoch} train_loss={total / len(x):.6f} "
-                f"val_loss={scores['loss']:.6f} val_bal_acc={scores['balanced_accuracy']:.6f}",
-                flush=True,
+            log_classification_validation(
+                tracker, epoch=epoch, train_loss=total / len(x), labels=val_y,
+                probabilities=probability, scores=scores, prefix="linear_probe ",
+                learning_rate=settings["lr"],
             )
-            if tracker:
-                tracker.log(
-                    {
-                        "epoch": epoch,
-                        "train/loss_epoch": total / len(x),
-                        "train/lr": settings["lr"],
-                        **{f"val/{key}": value for key, value in scores.items()},
-                    }
-                )
-                tracker.confusion(val_y, probability, prefix="val", epoch=epoch)
             accuracy = scores["balanced_accuracy"]
             if best_accuracy is None or accuracy > best_accuracy:
                 best_accuracy, selected_epoch = accuracy, epoch

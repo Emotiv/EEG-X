@@ -37,3 +37,19 @@ def measure(model, view, config, device, budget):
         raise ValueError('Validation contains no masked patches')
     name = model.auxiliary_metric.removeprefix('train/')
     return {'raw_mse': numerator / count, name: auxiliary_sum / samples}
+
+
+def log_classification_validation(tracker, *, epoch, train_loss, labels, probabilities, scores, prefix="", learning_rate=None):
+    """Print and track one classification validation result."""
+    print(
+        f"{prefix}epoch={epoch} train_loss={train_loss:.6f} "
+        f"val_loss={scores['loss']:.6f} val_bal_acc={scores['balanced_accuracy']:.6f}",
+        flush=True,
+    )
+    if tracker:
+        values = {"epoch": epoch, "train/loss_epoch": train_loss,
+                  **{f"val/{key}": value for key, value in scores.items()}}
+        if learning_rate is not None:
+            values["train/lr"] = learning_rate
+        tracker.log(values)
+        tracker.confusion(labels, probabilities, prefix="val", epoch=epoch)

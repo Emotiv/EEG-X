@@ -40,7 +40,8 @@ def test_finetuning_uses_declared_batches_and_resumes_during_validation(tmp_path
         "logical_batch"
     ]
     assert observed_rates[0] == pytest.approx(
-        finetuning.learning_rate(1 / updates, config["epochs"], warmup=config["warmup_epochs"])
+        finetuning.warmup_cosine(1 / updates, config["epochs"], config["warmup_epochs"],
+                                peak_lr=finetuning.PEAK_LR, minimum_lr=finetuning.MINIMUM_LR)
     )
     receipt = json.loads((tmp_path / "whole" / "run.json").read_text())
     assert receipt["resolved"]["scheduler"]["warmup_epochs"] == config["warmup_epochs"]
