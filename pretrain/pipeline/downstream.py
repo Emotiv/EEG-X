@@ -1,14 +1,20 @@
 """Checkpoint-owned encoders and audited supervised optimizer groups."""
 
+import copy
+import json
+from pathlib import Path
 import re
 
+import numpy as np
 import torch
 
+from pretrain.metadata import atomic_json, fingerprint
 from pretrain.pipeline.checkpoint import dataset_identity, set_seed, stream_seed
-from pretrain.models.factory import Classifier, create_model, resolve_model_config
+from pretrain.pipeline.metrics import classification
+from pretrain.models.factory import Classifier, attention_backends, create_model, resolve_model_config
 
 
-def validate_pretraining_model(payload, config, *, target_task=None):
+def validate_pretraining_model(payload, config):
     """A selected encoder must use the requested model and training seed."""
     expected = resolve_model_config(config)
     pretrained = payload["config"]
@@ -21,7 +27,7 @@ def validate_pretraining_model(payload, config, *, target_task=None):
 
 def validate_pretraining_source(payload, config, manifest, *, mode):
     """Enforce in-domain pairing and the agreed TUAB transfer source."""
-    validate_pretraining_model(payload, config, target_task=manifest["task"])
+    validate_pretraining_model(payload, config)
     source = payload["contract"].get("dataset_identity")
     if not isinstance(source, dict) or any(
         not isinstance(source.get(key), str) or not source[key]
@@ -54,6 +60,24 @@ def validate_pretraining_source(payload, config, manifest, *, mode):
         )
 
 
+def pretraining_metadata(checkpoint, config, manifest, *, stage):
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    validate_pretraining_source(payload, config, manifest, mode=stage)
+    recipe = copy.deepcopy(payload["config"])
+    for key in ("seed", "split_seed", "gpu_policy"):
+        recipe.pop(key, None)
+    if recipe.get("objective"):
+        recipe["objective"].pop("seed", None)
+    metadata = {
+        "pretraining_recipe_id": fingerprint(recipe)[:12],
+        "source_task": payload["contract"]["dataset_identity"]["task"],
+    }
+    receipt = Path(checkpoint).parent.parent / "wandb.json"
+    if receipt.exists():
+        metadata["source_run_id"] = json.loads(receipt.read_text())["id"]
+    return metadata
+
+
 def load_encoder(checkpoint, *, normalization_backend=None):
     payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
     model = create_model(payload["config"])
@@ -67,6 +91,26 @@ def classifier(checkpoint, classes, seed, *, normalization_backend=None):
     encoder, payload = load_encoder(checkpoint, normalization_backend=normalization_backend)
     set_seed(stream_seed(seed, "supervised_head"))
     return Classifier(encoder, classes), payload
+
+
+def record_test_result(output, model, selection, predictions, *, tracker=None, history=None):
+    labels, probabilities, window_ids = predictions
+    scores = classification(labels, probabilities)
+    if tracker:
+        tracker.final_test(scores)
+        tracker.confusion(labels, probabilities)
+    atomic_json(output / "attention.json", attention_backends(model))
+    np.savez_compressed(
+        output / "test_predictions.npz",
+        labels=labels,
+        probabilities=probabilities,
+        window_ids=np.asarray(window_ids),
+    )
+    result = {"status": "complete", "selection": selection, "test": scores}
+    if history is not None:
+        result["history"] = history
+    atomic_json(output / "result.json", result)
+    return scores
 
 
 def optimizer_groups(model):

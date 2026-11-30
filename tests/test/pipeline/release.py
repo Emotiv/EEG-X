@@ -115,7 +115,8 @@ def test_main_selects_requested_bank_before_initial_metadata_read(tmp_path, monk
     seen = []
 
     def training(config, selected, output, **kwargs):
-        seen.append((config["seed"], selected.seed, read_metadata(selected)["subjects"]))
+        metadata = read_metadata(selected)
+        seen.append((config["seed"], metadata["split_seed"], metadata["subjects"]))
         return {"status": "complete"}
 
     monkeypatch.setattr("pretrain.pipeline.training.run", training)

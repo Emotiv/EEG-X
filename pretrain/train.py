@@ -84,10 +84,9 @@ def read_config(path):
             raise ValueError("seeds must be a nonempty list of nonnegative integers")
         if len(set(seeds)) != len(seeds):
             raise ValueError("seeds must not contain duplicates")
-        for name in ("resume",):
-            value = settings.get(name)
-            if len(seeds) > 1 and value and "{seed}" not in str(value):
-                raise ValueError(f"Multiple seeds require {{seed}} in the {name} path")
+        resume = settings.get("resume")
+        if len(seeds) > 1 and resume and "{seed}" not in str(resume):
+            raise ValueError("Multiple seeds require {seed} in the resume path")
     for name in ("dataset", "output"):
         if not isinstance(settings.get(name), str) or not settings[name].strip():
             raise ValueError(f"Training YAML requires {name}")
@@ -204,21 +203,19 @@ def run_config(path):
         device = "cuda:0"
 
     from pretrain.pipeline.budget import NoGpuBudget
-    from pretrain.pipeline.data import Windows
-    from pretrain.pipeline.splits import validate_prepared_input, validate_run_dataset, select_split
-    from pretrain.pipeline.training import run
+    from pretrain.pipeline.dataset import DatasetReference, Windows, open_dataset
+    from pretrain.pipeline.splits import select_split, validate_prepared_input, validate_run_dataset
     from pretrain.tracking import track
 
-    from pretrain.pipeline.dataset import DatasetReference
-
     split_seed = settings.get("split_seed", settings.get("seed", 241))
-    selected = DatasetReference(
+    reference = DatasetReference(
         settings["dataset"], split_seed, settings.get("pretraining_scope", "subject_holdout")
     )
-    source = Windows(selected, "train", verify_signals=False)
-    validate_prepared_input(source.metadata)
+    dataset = open_dataset(reference)
+    train = Windows(dataset, "train", verify_signals=False)
+    validate_prepared_input(train.metadata)
     stage = settings["stage"]
-    config = resolve_run_config(settings, source.metadata)
+    config = resolve_run_config(settings, train.metadata)
     if gpu is not None:
         config["gpu_policy"] = gpu.policy()
     elif config["precision"] != "fp32":
@@ -226,47 +223,21 @@ def run_config(path):
     root = Path(settings["output"])
     if root.exists():
         raise FileExistsError(f"Output already exists; choose a fresh output directory: {root}")
-    if settings.get("resume") and not Path(settings["resume"]).is_file():
-        raise FileNotFoundError(f"Resume checkpoint does not exist: {settings['resume']}")
-    if settings.get("checkpoint") and not Path(settings["checkpoint"]).is_file():
-        raise FileNotFoundError(f"Pretraining checkpoint does not exist: {settings['checkpoint']}")
-    if settings.get("checkpoint"):
-        import copy
-        import torch
-        from pretrain.metadata import fingerprint
-        from pretrain.pipeline.downstream import validate_pretraining_model
+    resume = settings.get("resume")
+    checkpoint = settings.get("checkpoint")
+    if resume and not Path(resume).is_file():
+        raise FileNotFoundError(f"Resume checkpoint does not exist: {resume}")
+    if checkpoint:
+        from pretrain.pipeline.downstream import pretraining_metadata
 
-        payload = torch.load(settings["checkpoint"], map_location="cpu", weights_only=True)
-        pretrained = payload["config"]
-        validate_pretraining_model(payload, config, target_task=source.metadata["task"])
-        recipe = copy.deepcopy(pretrained)
-        recipe.pop("seed", None)
-        recipe.pop("split_seed", None)
-        recipe.pop("gpu_policy", None)
-        if recipe.get("objective"):
-            recipe["objective"].pop("seed", None)
-        config["pretraining_recipe_id"] = fingerprint(recipe)[:12]
-        receipt = Path(settings["checkpoint"]).parent.parent / "wandb.json"
-        if receipt.exists():
-            import json
-
-            config["source_run_id"] = json.loads(receipt.read_text())["id"]
-        config["source_task"] = payload["contract"]["dataset_identity"]["task"]
+        if not Path(checkpoint).is_file():
+            raise FileNotFoundError(f"Pretraining checkpoint does not exist: {checkpoint}")
+        config.update(pretraining_metadata(checkpoint, config, train.metadata, stage=stage))
+    validate_run_dataset(config, train.metadata)
     budget = gpu.open_budget(settings["budget"]) if gpu is not None else NoGpuBudget()
 
     root.mkdir(parents=True, exist_ok=False)
-    dataset = select_split(
-        settings["dataset"],
-        root,
-        config["split_seed"],
-        scope=config.get("pretraining_scope", "subject_holdout"),
-    )
-    train = Windows(dataset, "train", verify_signals=False)
-    if settings.get("checkpoint"):
-        from pretrain.pipeline.downstream import validate_pretraining_source
-
-        validate_pretraining_source(payload, config, train.metadata, mode=stage)
-    validate_run_dataset(config, train.metadata)
+    select_split(dataset, root)
     config["logical_batch"] = min(config["logical_batch"], len(train))
     (root / "config.yaml").write_text(
         yaml.safe_dump(
@@ -288,37 +259,35 @@ def run_config(path):
             train.metadata,
             root,
             stage=stage,
-            resume=settings.get("resume"),
+            resume=resume,
         ) as tracker,
     ):
         monitoring = gpu.monitor(root, tracker) if gpu is not None else nullcontext()
         with monitoring:
             kwargs = {"device": device, "budget": budget, "tracker": tracker}
+            output = root / "training"
             if stage == "pretrain":
-                return run(
-                    config, dataset, root / "training", resume=settings.get("resume"), **kwargs
-                )
-            from pretrain.pipeline import finetuning, linear_probe
+                from pretrain.pipeline import training
 
+                return training.run(config, dataset, output, resume=resume, **kwargs)
             if stage == "finetune":
-                kwargs["resume"] = settings.get("resume")
-            module = finetuning if stage == "finetune" else linear_probe
-            return module.run(config, dataset, settings["checkpoint"], root / "training", **kwargs)
+                from pretrain.pipeline import finetuning
+
+                return finetuning.run(config, dataset, checkpoint, output, resume=resume, **kwargs)
+            from pretrain.pipeline import linear_probe
+
+            return linear_probe.run(config, dataset, checkpoint, output, **kwargs)
 
 
 def run_seeds(settings):
     """Run the configured seeds sequentially in fresh local processes."""
-    import copy
-
     root = Path(settings["output"])
     root.mkdir(parents=True, exist_ok=False)
     entrypoint = Path(__file__).resolve().parents[1] / "Main.py"
     outputs = {}
     for seed in settings["seeds"]:
-        selected = copy.deepcopy(settings)
-        selected.pop("seeds")
-        selected["seed"] = seed
-        selected["output"] = str(root / f"seed-{seed}")
+        selected = {**settings, "seed": seed, "output": str(root / f"seed-{seed}")}
+        del selected["seeds"]
         for name in ("checkpoint", "resume"):
             if selected.get(name):
                 selected[name] = selected[name].replace("{seed}", str(seed))

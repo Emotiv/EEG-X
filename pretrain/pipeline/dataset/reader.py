@@ -40,6 +40,25 @@ def reference(value, seed=None, scope=None):
     )
 
 
+@dataclass(frozen=True)
+class PreparedDataset:
+    reference: DatasetReference
+    metadata: dict
+    index: np.ndarray
+    rows: dict[str, np.ndarray]
+
+
+def open_dataset(value, *, seed=None, scope=None):
+    """Validate one saved split and share it across views within a run."""
+    if isinstance(value, PreparedDataset):
+        if seed is None and scope is None:
+            return value
+        value = value.reference
+    selected = reference(value, seed, scope)
+    with h5py.File(selected.path, "r") as handle:
+        return PreparedDataset(selected, *_read(handle, selected))
+
+
 def _read(handle, selected):
     metadata = json.loads(handle["metadata"].asstr()[()])
     release = metadata["fingerprint"]
@@ -64,7 +83,8 @@ def _read(handle, selected):
         if not np.array_equal(values, expected):
             raise ValueError("Physical channel order or XYZ changed")
     index = handle["window_index"][:]
-    if index.dtype != INDEX_DTYPE or array_hash(index) != metadata["windows_sha256"]:
+    index_digest = array_hash(index)
+    if index.dtype != INDEX_DTYPE or index_digest != metadata["windows_sha256"]:
         raise ValueError("Window index changed")
     if handle["X"].shape != (
         len(index),
@@ -112,7 +132,7 @@ def _read(handle, selected):
         else metadata["split_policy"],
         counts={role: len(values) for role, values in rows.items()},
         release_id=release,
-        windows_sha256=fingerprint([array_hash(index), digest]),
+        windows_sha256=fingerprint([index_digest, digest]),
     )
     metadata.pop("fingerprint")
     metadata["fingerprint"] = fingerprint(metadata)
@@ -120,20 +140,18 @@ def _read(handle, selected):
 
 
 def read_metadata(value):
-    selected = reference(value)
-    with h5py.File(selected.path, "r") as handle:
-        return _read(handle, selected)[0]
+    return open_dataset(value).metadata
 
 
 class Windows(Dataset):
     def __init__(self, dataset, split, *, verify_signals=True, seed=None, scope=None):
-        self.reference = reference(dataset, seed, scope)
+        prepared = open_dataset(dataset, seed=seed, scope=scope)
+        self.reference = prepared.reference
         self.path = self.reference.path
-        with h5py.File(self.path, "r") as handle:
-            self.metadata, self.index, rows = _read(handle, self.reference)
+        self.metadata, self.index = prepared.metadata, prepared.index
         if self.metadata["label_evidence"].get("status") != "verified":
             raise ValueError("Unverified task labels")
-        self.rows, self.split = rows[split], split
+        self.rows, self.split = prepared.rows[split], split
         self.ids = torch.tensor(self.metadata["channel_ids"], dtype=torch.long)
         self.verify_signals = verify_signals
         self._file, self._pid = None, None

@@ -2,39 +2,17 @@
 
 from pathlib import Path
 
-import numpy as np
 import torch
 
 from pretrain.channel_identity import sha256_file
-from pretrain.compute import configure_compute, autocast_context as context
 from pretrain.pipeline.budget import NoGpuBudget
 from pretrain.pipeline.checkpoint import contract, source_revision
-from pretrain.pipeline.data import Windows, evaluation_batches
-from pretrain.pipeline.downstream import load_encoder, validate_pretraining_source
-from pretrain.pipeline.metrics import classification
-from pretrain.pipeline.readout import fit_readout
+from pretrain.pipeline.dataset import Windows, open_dataset
+from pretrain.pipeline.downstream import load_encoder, record_test_result, validate_pretraining_source
+from pretrain.pipeline.readout import encode_windows, fit_readout
 from pretrain.pipeline.selection import selection_metadata
-from pretrain.models.factory import attention_backends
+from pretrain.pipeline.splits import validate_run_dataset
 from pretrain.metadata import atomic_json
-
-
-def features(encoder, view, config, device, budget):
-    values, labels, identities = [], [], []
-    loader = evaluation_batches(view, config, device)
-    encoder.eval()
-    with configure_compute(config, device), torch.inference_mode():
-        for batch in loader:
-            budget.check()
-            with context(device, config["precision"]):
-                output = encoder.forward_emotiv_features(
-                    batch["eeg"].to(device),
-                    batch["channel_ids"].to(device),
-                    input_window_normalization="none",
-                )
-            values.append(output.float().cpu().numpy())
-            labels.append(batch["label"].numpy())
-            identities.extend(batch["window_id"])
-    return np.concatenate(values), np.concatenate(labels), identities
 
 
 def run(config, dataset, checkpoint, output, *, device="cpu", budget=None, tracker=None):
@@ -42,15 +20,15 @@ def run(config, dataset, checkpoint, output, *, device="cpu", budget=None, track
     device = torch.device(device)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
-    encoder, payload = load_encoder(checkpoint, normalization_backend=config.get("normalization_backend"))
+    encoder, payload = load_encoder(
+        checkpoint, normalization_backend=config.get("normalization_backend")
+    )
+    dataset = open_dataset(dataset)
     train, validation = Windows(dataset, "train"), Windows(dataset, "validation")
-    from pretrain.pipeline.splits import validate_run_dataset
-
     validate_run_dataset(config, train.metadata)
     validate_pretraining_source(payload, config, train.metadata, mode="linear_probe")
     encoder.to(device)
-    for parameter in encoder.parameters():
-        parameter.requires_grad_(False)
+    encoder.requires_grad_(False)
     provenance = contract(config, train.metadata, device=device)
     atomic_json(
         output / "run.json",
@@ -67,8 +45,8 @@ def run(config, dataset, checkpoint, output, *, device="cpu", budget=None, track
             },
         },
     )
-    train_x, train_y, _ = features(encoder, train, config, device, budget)
-    val_x, val_y, _ = features(encoder, validation, config, device, budget)
+    train_x, train_y, _ = encode_windows(encoder, train, config, device, budget)
+    val_x, val_y, _ = encode_windows(encoder, validation, config, device, budget)
     stopping = config.get("early_stopping", {"patience": 5, "min_delta": 0.0})
     probe = fit_readout(
         train_x,
@@ -97,16 +75,17 @@ def run(config, dataset, checkpoint, output, *, device="cpu", budget=None, track
         )
     validation_scores = probe.validation
     artifact = output / "best.pth"
+    source_sha256 = sha256_file(checkpoint)
     probe.save(
         artifact,
         metadata={
             "config": config,
             "contract": provenance,
-            "source_checkpoint_sha256": sha256_file(checkpoint),
+            "source_checkpoint_sha256": source_sha256,
         },
     )
     selection = {
-        "checkpoint_sha256": sha256_file(checkpoint),
+        "checkpoint_sha256": source_sha256,
         "probe_sha256": sha256_file(artifact),
         "dataset": train.metadata["fingerprint"],
         "config": config,
@@ -124,22 +103,10 @@ def run(config, dataset, checkpoint, output, *, device="cpu", budget=None, track
         )
     # No test view or features exist before the selected encoder and probe are saved.
     test = Windows(dataset, "test")
-    x, y, identities = features(encoder, test, config, device, budget)
-    probabilities = probe.predict_proba(x)
-    scores = classification(y, probabilities)
+    x, y, window_ids = encode_windows(encoder, test, config, device, budget)
     if tracker:
         tracker.summary({f"val/{key}": value for key, value in validation_scores.items()})
-        tracker.final_test(scores)
-        tracker.confusion(y, probabilities)
-    atomic_json(output / "attention.json", attention_backends(encoder))
-    np.savez_compressed(
-        output / "test_predictions.npz",
-        labels=y,
-        probabilities=probabilities,
-        window_ids=np.asarray(identities),
+    return record_test_result(
+        output, encoder, selection, (y, probe.predict_proba(x), window_ids),
+        tracker=tracker, history=probe.history,
     )
-    atomic_json(
-        output / "result.json",
-        {"status": "complete", "selection": selection, "test": scores, "history": probe.history},
-    )
-    return scores

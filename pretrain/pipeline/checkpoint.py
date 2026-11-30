@@ -190,7 +190,7 @@ def restore_selected(resume, output, expected_contract, epoch):
     raise ValueError("Resume rejected: selected checkpoint is missing or mismatched")
 
 
-def restore_rng(payload):
+def _restore_rng(payload):
     rng = payload["rng"]
     torch.set_rng_state(rng["torch_rng"].cpu())
     random.setstate(rng["python_rng"])
@@ -218,11 +218,14 @@ def snapshot(model, optimizer, state, run_contract):
     }
 
 
-def load(path, expected_contract):
-    value = torch.load(path, map_location="cpu", weights_only=True)
-    if not _same_training_run(value.get("contract"), expected_contract):
+def restore_training_state(path, model, optimizer, expected_contract):
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    if not _same_training_run(payload.get("contract"), expected_contract):
         raise ValueError("Resume rejected: training settings or dataset split changed")
-    return value
+    model.load_state_dict(payload["model"])
+    optimizer.load_state_dict(payload["optimizer"])
+    _restore_rng(payload)
+    return payload
 
 
 def model_weights(model, config, run_contract):

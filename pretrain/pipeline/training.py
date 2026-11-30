@@ -13,10 +13,9 @@ from pretrain.optimizers.stable_adamw import StableAdamW
 from pretrain.pipeline.budget import BudgetStop, NoGpuBudget
 from pretrain.pipeline.checkpoint import (
     contract,
-    load,
     optimizer_settings,
-    restore_rng,
     restore_selected,
+    restore_training_state,
     save,
     set_seed,
     snapshot,
@@ -24,8 +23,11 @@ from pretrain.pipeline.checkpoint import (
     stream_seed,
     write_history,
 )
-from pretrain.pipeline.data import Windows, batches, chunks, to_device
+from pretrain.pipeline.data import batches, chunks, to_device
+from pretrain.pipeline.dataset import Windows, open_dataset
 from pretrain.pipeline.metrics import LossTotals
+from pretrain.pipeline.selection import ValidationSelection
+from pretrain.pipeline.splits import validate_run_dataset
 from pretrain.models.factory import attention_backends, create_model, masks, resolve_model_config
 from pretrain.metadata import atomic_json
 
@@ -162,9 +164,8 @@ def run(config, dataset, output, *, device="cpu", budget=None, resume=None, trac
     device = torch.device(device)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
+    dataset = open_dataset(dataset)
     train = Windows(dataset, "train")
-    from pretrain.pipeline.splits import validate_run_dataset
-
     validate_run_dataset(config, train.metadata)
     if train.metadata["window_samples"] != config["input_samples"]:
         raise ValueError("Dataset window length differs from model configuration")
@@ -198,9 +199,9 @@ def run(config, dataset, output, *, device="cpu", budget=None, resume=None, trac
         model.compile()
     optimizer = optimizer_for(model, config["optimizer"])
     warmup = min(config.get("warmup_epochs", 10), max(0, config["epochs"] - 1))
-    from pretrain.pipeline.selection import checkpoint_selection
-
-    selection = checkpoint_selection(config, dataset, output, device, budget, tracker, warmup)
+    selection = ValidationSelection(
+        config, Windows(dataset, "validation"), output, device, budget, tracker, warmup
+    )
     atomic_json(
         output / "run.json",
         {
@@ -224,11 +225,8 @@ def run(config, dataset, output, *, device="cpu", budget=None, resume=None, trac
         },
     )
     if resume:
-        payload = load(resume, provenance)
-        model.load_state_dict(payload["model"])
+        payload = restore_training_state(resume, model, optimizer, provenance)
         state = payload["state"]
-        optimizer.load_state_dict(payload["optimizer"])
-        restore_rng(payload)
         restore_selected(resume, output, provenance, state["best_epoch"])
         save(output / "last.pth", payload)
         from pretrain.pipeline.probes import carry_completed

@@ -7,16 +7,15 @@ from pretrain.channel_identity import sha256_file
 from pretrain.metadata import atomic_json, fingerprint
 
 
-def select_split(dataset, output, seed, *, scope="subject_holdout"):
-    """Read a frozen H5 split; a run saves provenance without copying EEG or indices."""
-    from pretrain.pipeline.dataset import DatasetReference, read_metadata
+def select_split(dataset, output, seed=None, *, scope=None):
+    """Save the selected split's metadata and reuse validation if already loaded."""
+    from pretrain.pipeline.dataset import open_dataset
 
-    selected = DatasetReference(Path(dataset), seed, scope)
-    metadata = read_metadata(selected)
+    prepared = open_dataset(dataset, seed=seed, scope=scope)
     root = Path(output)
     root.mkdir(parents=True, exist_ok=True)
-    atomic_json(root / "split.json", {"dataset": str(selected.path), **metadata})
-    return selected
+    atomic_json(root / "split.json", {"dataset": str(prepared.reference.path), **prepared.metadata})
+    return prepared.reference
 
 
 def validate_prepared_input(metadata):

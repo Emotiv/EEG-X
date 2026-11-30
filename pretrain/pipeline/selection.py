@@ -3,7 +3,6 @@
 from pathlib import Path
 
 from pretrain.pipeline.checkpoint import model_weights, save_selected
-from pretrain.pipeline.data import Windows
 
 
 def selection_metadata(stage):
@@ -19,11 +18,11 @@ class ValidationSelection:
     name = "minimum_validation_loss"
     filename = "best.pth"
 
-    def __init__(self, config, dataset, output, device, budget, tracker, warmup):
+    def __init__(self, config, validation, output, device, budget, tracker, warmup):
         self.config, self.output = config, Path(output)
         self.device, self.budget, self.tracker = device, budget, tracker
         self.warmup = warmup
-        self.validation = Windows(dataset, "validation")
+        self.validation = validation
         self.stopping = config.get("early_stopping", {"patience": 10, "min_delta": 1e-4})
         if self.stopping["patience"] < 1 or self.stopping["min_delta"] < 0:
             raise ValueError("Early stopping requires positive patience and nonnegative min_delta")
@@ -74,7 +73,3 @@ class ValidationSelection:
             "selected/epoch": state["best_epoch"],
             "best_epoch": state["best_epoch"],
         }
-
-
-def checkpoint_selection(config, dataset, output, device, budget, tracker, warmup):
-    return ValidationSelection(config, dataset, output, device, budget, tracker, warmup)

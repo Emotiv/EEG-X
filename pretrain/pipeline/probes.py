@@ -4,9 +4,8 @@ import shutil
 
 import numpy as np
 
-from pretrain.pipeline.data import Windows
-from pretrain.pipeline.linear_probe import features
-from pretrain.pipeline.readout import fit_readout
+from pretrain.pipeline.dataset import Windows, open_dataset
+from pretrain.pipeline.readout import encode_windows, fit_readout
 from pretrain.pipeline.metrics import classification
 from pretrain.metadata import atomic_json
 
@@ -28,10 +27,11 @@ def carry_completed(resume, output):
 def probe(encoder, dataset, config, output, epoch, device, budget, *, tracker=None):
     root = output / "probes" / str(epoch)
     root.mkdir(parents=True, exist_ok=False)
+    dataset = open_dataset(dataset)
     train = Windows(dataset, "train")
-    train_x, train_y, _ = features(encoder, train, config, device, budget)
+    train_x, train_y, _ = encode_windows(encoder, train, config, device, budget)
     validation = Windows(dataset, "validation")
-    val_x, val_y, val_ids = features(encoder, validation, config, device, budget)
+    val_x, val_y, val_ids = encode_windows(encoder, validation, config, device, budget)
     classifier = fit_readout(
         train_x, train_y, val_x, val_y, config, root, budget, settings=config.get("linear_probe")
     )
@@ -47,7 +47,7 @@ def probe(encoder, dataset, config, output, epoch, device, budget, *, tracker=No
             x, y, identities = val_x, val_y, val_ids
         else:
             view = Windows(dataset, role)
-            x, y, identities = features(encoder, view, config, device, budget)
+            x, y, identities = encode_windows(encoder, view, config, device, budget)
         probability = classifier.predict_proba(x)
         scores[role] = classification(y, probability)
         if tracker:

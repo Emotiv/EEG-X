@@ -7,9 +7,29 @@ import numpy as np
 import torch
 from sklearn.preprocessing import StandardScaler
 
+from pretrain.compute import autocast_context, configure_compute
 from pretrain.pipeline.checkpoint import save, stream_seed, write_history
+from pretrain.pipeline.data import evaluation_batches
 from pretrain.pipeline.metrics import classification
 from pretrain.pipeline.selection import selection_metadata
+
+
+def encode_windows(encoder, view, config, device, budget):
+    features, labels, window_ids = [], [], []
+    encoder.eval()
+    with configure_compute(config, device), torch.inference_mode():
+        for batch in evaluation_batches(view, config, device):
+            budget.check()
+            with autocast_context(device, config["precision"]):
+                values = encoder.forward_emotiv_features(
+                    batch["eeg"].to(device),
+                    batch["channel_ids"].to(device),
+                    input_window_normalization="none",
+                )
+            features.append(values.float().cpu().numpy())
+            labels.append(batch["label"].numpy())
+            window_ids.extend(batch["window_id"])
+    return np.concatenate(features), np.concatenate(labels), window_ids
 
 
 class LinearReadout:

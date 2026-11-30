@@ -12,10 +12,9 @@ from pretrain.compute import configure_compute, autocast_context as context
 from pretrain.pipeline.budget import BudgetStop, NoGpuBudget
 from pretrain.pipeline.checkpoint import (
     contract,
-    load,
     optimizer_settings,
-    restore_rng,
     restore_selected,
+    restore_training_state,
     save,
     save_selected,
     snapshot,
@@ -23,11 +22,17 @@ from pretrain.pipeline.checkpoint import (
     stream_seed,
     write_history,
 )
-from pretrain.pipeline.data import Windows, batches, chunks, evaluation_batches, to_device
-from pretrain.pipeline.downstream import classifier, optimizer_groups, validate_pretraining_source
+from pretrain.pipeline.data import batches, chunks, evaluation_batches, to_device
+from pretrain.pipeline.dataset import Windows, open_dataset
+from pretrain.pipeline.downstream import (
+    classifier,
+    optimizer_groups,
+    record_test_result,
+    validate_pretraining_source,
+)
 from pretrain.pipeline.metrics import LossTotals, classification
 from pretrain.pipeline.selection import selection_metadata
-from pretrain.models.factory import attention_backends
+from pretrain.pipeline.splits import validate_run_dataset
 from pretrain.metadata import atomic_json
 
 
@@ -73,9 +78,8 @@ def run(
     device = torch.device(device)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
+    dataset = open_dataset(dataset)
     train, validation = Windows(dataset, "train"), Windows(dataset, "validation")
-    from pretrain.pipeline.splits import validate_run_dataset
-
     validate_run_dataset(config, train.metadata)
     config = copy.deepcopy(config)
     settings = {
@@ -145,11 +149,8 @@ def run(
         },
     )
     if resume:
-        payload = load(resume, provenance)
-        model.load_state_dict(payload["model"])
-        optimizer.load_state_dict(payload["optimizer"])
+        payload = restore_training_state(resume, model, optimizer, provenance)
         state = payload["state"]
-        restore_rng(payload)
         best_epoch = next(
             (row["epoch"] for row in state["history"]
              if row["validation"]["balanced_accuracy"] == state["best_accuracy"]),
@@ -313,23 +314,8 @@ def run(
                     metadata={"selected/epoch": best["epoch"], "validation": best["validation"]},
                 )
             test = Windows(dataset, "test")
-            labels, probabilities, identities = predictions(model, test, config, device, budget)
-            scores = classification(labels, probabilities)
-            if tracker:
-                tracker.final_test(scores)
-                tracker.confusion(labels, probabilities)
-            atomic_json(output / "attention.json", attention_backends(model))
-            np.savez_compressed(
-                output / "test_predictions.npz",
-                labels=labels,
-                probabilities=probabilities,
-                window_ids=np.asarray(identities),
-            )
-            atomic_json(
-                output / "result.json",
-                {"status": "complete", "selection": selection, "test": scores},
-            )
-            return scores
+            test_predictions = predictions(model, test, config, device, budget)
+            return record_test_result(output, model, selection, test_predictions, tracker=tracker)
         except BudgetStop:
             atomic_json(output / "result.json", {"status": "budget_stopped", "state": state})
             raise

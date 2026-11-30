@@ -3,6 +3,7 @@
 from .reader import (
     DatasetReference as DatasetReference,
     Windows as Windows,
+    open_dataset as open_dataset,
     read_metadata as read_metadata,
 )
 from .schema import (
