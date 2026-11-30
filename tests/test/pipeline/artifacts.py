@@ -3,7 +3,7 @@ import pickle
 import numpy as np
 import pytest
 
-from eegx.data.artifacts import inspect_artifact, summarize
+from eegx.data.artifacts import inspect_artifact
 
 
 @pytest.mark.parametrize("protocol", [4, 5])
@@ -20,7 +20,6 @@ def test_legacy_arrays_are_inspected_and_mapped_without_loading_payload(tmp_path
     mapped = values["X_train"].read(path)
     assert isinstance(mapped, np.memmap)
     np.testing.assert_array_equal(mapped, arrays["X_train"])
-    assert summarize(path)["Y_train"]["values"] == [0, 1]
 
 
 def test_arbitrary_pickle_globals_are_rejected(tmp_path):

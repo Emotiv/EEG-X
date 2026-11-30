@@ -140,24 +140,3 @@ def inspect_artifact(path):
     if not isinstance(value, dict):
         raise ValueError("Expected a dictionary artifact")
     return value
-
-
-def summarize(path):
-    values = inspect_artifact(path)
-    output = {}
-    for key, value in values.items():
-        if isinstance(value, ArrayView):
-            record = {"shape": list(value.shape), "dtype": str(value.dtype)}
-            if int(np.prod(value.shape)) <= 2_000_000 and not value.dtype.hasobject:
-                array = value.read(path)
-                if array.ndim <= 1:
-                    classes, counts = np.unique(array, return_counts=True)
-                    if len(classes) <= 64:
-                        record["values"] = classes.tolist()
-                        record["counts"] = counts.tolist()
-            output[str(key)] = record
-        elif isinstance(value, (str, int, float, bool, type(None))):
-            output[str(key)] = value
-        else:
-            output[str(key)] = {"type": type(value).__name__}
-    return output

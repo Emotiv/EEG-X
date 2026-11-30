@@ -28,7 +28,6 @@ class ChannelWiseHydraMultivariateGPU(nn.Module):
         num_channels: int,
         k: int = 8,
         g: int = 64,
-        max_num_channels: int = 8,
         seed: int | None = None,
         kernel_size: int = 15,
         eps: float = 1e-5,
@@ -72,16 +71,6 @@ class ChannelWiseHydraMultivariateGPU(nn.Module):
 
         self.output_channels = self.h * self.num_channels
         self.num_features = self.num_dilations * self.divisor * self.k * self.output_channels * 2
-
-    def batch(self, x: torch.Tensor, batch_size: int = 256) -> torch.Tensor:
-        num_examples = x.shape[0]
-        if num_examples <= batch_size:
-            return self(x)
-
-        outputs = []
-        for batch in torch.arange(num_examples, device=x.device).split(batch_size):
-            outputs.append(self(x[batch]))
-        return torch.cat(outputs)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         num_examples = x.shape[0]
