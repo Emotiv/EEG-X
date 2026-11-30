@@ -13,7 +13,6 @@ from eegx.compute import DEFAULT_COMPUTE, configure_compute
     "module",
     [
         "eegx.data.processed",
-        "eegx.training.preflight",
         "eegx.training.benchmark",
     ],
 )
