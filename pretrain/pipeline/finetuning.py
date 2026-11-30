@@ -189,12 +189,10 @@ def run(
                     batch = to_device(batch, device)
                     totals = LossTotals()
                     for micro in chunks(batch, config["microbatch"]):
-                        eeg, ids = micro["eeg"].to(device), micro["channel_ids"].to(device)
+                        eeg, ids = micro["eeg"], micro["channel_ids"]
                         with context(device, config["precision"]):
                             logits = model(eeg, ids)
-                            loss = torch.nn.functional.cross_entropy(
-                                logits.float(), micro["label"].to(device)
-                            )
+                            loss = torch.nn.functional.cross_entropy(logits.float(), micro["label"])
                         if not torch.isfinite(loss):
                             raise ValueError("Nonfinite fine-tuning loss")
                         (loss * len(eeg) / total).backward()

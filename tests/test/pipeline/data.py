@@ -100,11 +100,11 @@ def test_managed_loader_preserves_native_batch_order_and_rng(tmp_path, workers, 
     import torch
     from torch.utils.data import DataLoader
 
-    from pretrain.pipeline.data import batches, collate
+    from pretrain.pipeline.data import batches
 
     view = Windows(prepared_fixture(tmp_path / "source"), "train")
     reference = DataLoader(
-        view, batch_size=7, shuffle=shuffle, drop_last=False, collate_fn=collate,
+        view, batch_size=7, shuffle=shuffle, drop_last=False,
         generator=torch.Generator().manual_seed(241), num_workers=workers,
         multiprocessing_context="spawn" if workers else None,
     )

@@ -3,7 +3,7 @@
 import numpy as np
 import torch
 
-from pretrain.pipeline.data import collate
+from torch.utils.data import default_collate
 from pretrain.models.factory import masks
 from pretrain.pipeline.checkpoint import stream_seed
 from pretrain.compute import autocast_context as context
@@ -11,7 +11,7 @@ from pretrain.compute import autocast_context as context
 
 def save(model, validation, config, device, budget, path):
     budget.check()
-    batch = collate([validation[index] for index in range(min(2, len(validation)))])
+    batch = default_collate([validation[index] for index in range(min(2, len(validation)))])
     mask = masks(
         batch["window_id"],
         batch["channel_ids"],

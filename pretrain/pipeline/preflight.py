@@ -7,14 +7,15 @@ import torch
 
 from pretrain.objectives import DEFAULT_HYDRA
 from pretrain.pipeline.checkpoint import set_seed
-from pretrain.pipeline.data import Windows, collate
+from pretrain.pipeline.data import Windows
+from torch.utils.data import default_collate
 from pretrain.models.factory import Classifier, create_model, masks
 
 
 def check(dataset):
     torch.set_num_threads(2)
     train = Windows(dataset, "train")
-    batch = collate([train[0], train[min(1, len(train) - 1)]])
+    batch = default_collate([train[0], train[min(1, len(train) - 1)]])
     samples = train.metadata["window_samples"]
     output = []
     size = "d8w64"

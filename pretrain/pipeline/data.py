@@ -53,7 +53,6 @@ class _WindowBatches:
         loader = DataLoader(
             self.dataset,
             batch_sampler=batches,
-            collate_fn=collate,
             generator=self.generator,
             num_workers=self.num_workers,
             pin_memory=self.pin_memory,
@@ -104,13 +103,4 @@ def to_device(batch, device):
     return {
         key: value.to(device, non_blocking=True) if torch.is_tensor(value) else value
         for key, value in batch.items()
-    }
-
-
-def collate(samples):
-    return {
-        "eeg": torch.stack([sample["eeg"] for sample in samples]),
-        "channel_ids": torch.stack([sample["channel_ids"] for sample in samples]),
-        "label": torch.tensor([sample["label"] for sample in samples], dtype=torch.long),
-        "window_id": [sample["window_id"] for sample in samples],
     }
