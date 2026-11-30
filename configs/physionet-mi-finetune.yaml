@@ -2,8 +2,8 @@ dataset: ../data/physionet-mi.h5
 output: ../.runs/eegx-fixed-v1/cross_domain/physionet-mi/finetune
 stage: finetune
 checkpoint: ../.runs/eegx-fixed-v1/cross_domain/tuab/pretrain/training/best.pth
-device: cuda:1
-budget: ../.runs/eegx-fixed-v1/usage/gpu1
+device: cuda:0
+budget: ../.runs/eegx-fixed-v1/usage/gpu0
 depth: 8
 width: 64
 heads: 8

@@ -25,6 +25,8 @@ def test_all_paper_configs_use_the_selected_gpu_recipe():
     for path in paths:
         settings = read_config(path)
         assert settings["purpose"] == "paper"
+        assert settings["device"] == "cuda:0"
+        assert Path(settings["budget"]).name == "gpu0"
         stages[settings["stage"]] += 1
         assert settings["normalization_backend"] == "triton"
         assert compute_policy(settings)["fill_uninitialized_memory"] is False

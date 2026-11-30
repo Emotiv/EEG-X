@@ -170,7 +170,7 @@ For a new study, initialize the budget at the path configured in YAML:
 ```sh
 uv run --locked --no-active python - <<'PYTHON'
 from eegx.training.budget import Budget
-Budget(".runs/eegx-fixed-v1/usage/gpu1").initialize()
+Budget(".runs/eegx-fixed-v1/usage/gpu0").initialize()
 PYTHON
 ```
 
