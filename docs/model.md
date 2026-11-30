@@ -220,7 +220,7 @@ Epoch estimates multiply the traced per-window training count by the saved train
 Reproduce the estimates without GPU allocation:
 
 ```sh
-python tools/queue/flops.py --verify --output .runs/reports/eegx-dense-flops.json
+python tools/model_study/flops.py --verify --output .runs/reports/eegx-dense-flops.json
 ```
 
 For the paper, report these as dense FLOP estimates with the exclusions above. Measure inference latency and training time separately on the same idle GPU, with fixed precision, inputs, batches, warm-up and repetitions. Define any inference-per-thousand metric as a count of EEG windows.

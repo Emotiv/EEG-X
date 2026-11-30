@@ -14,14 +14,14 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tools.queue.prepare import digest  # noqa: E402
-from tools.queue.process import start, protect_parent  # noqa: E402
+from tools.model_study.prepare import digest  # noqa: E402
+from tools.model_study.process import start, protect_parent  # noqa: E402
 
 
 def validate(path):
     from eegx.checkpoint import software_contract
     from eegx.runner import read_config
-    from tools.queue.capacity import hardware, feasible, memory_contract
+    from tools.model_study.capacity import hardware, feasible, memory_contract
     from eegx.data.dataset import DatasetReference, read_metadata
 
     root = Path(path).resolve().parent
@@ -91,7 +91,7 @@ def validate(path):
 
 
 def available(manifest, capacity, live):
-    from tools.queue.capacity import process_memory, reservation
+    from tools.model_study.capacity import process_memory, reservation
 
     before = process_memory()
     output = subprocess.check_output([
@@ -117,7 +117,7 @@ def complete(task):
 def run(path):
     from eegx.metadata import atomic_json
     from eegx.runner import read_config
-    from tools.queue.capacity import reservation
+    from tools.model_study.capacity import reservation
 
     path = Path(path).resolve()
     root = path.parent

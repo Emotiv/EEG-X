@@ -57,7 +57,7 @@ def prepare(root, *, width=512, depth=8, datasets=None, domains=None, devices=No
     source = root / "source"
     tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
     retained = [name for name in tracked if name and (
-        name.startswith(('eegx/', 'tools/queue/', 'docs/', 'configs/'))
+        name.startswith(('eegx/', 'tools/model_study/', 'docs/', 'configs/'))
         or name in {'main.py', 'uv.lock', 'pyproject.toml', 'CONTEXT.md'})]
     for name in retained:
         target = source / name
@@ -122,7 +122,7 @@ def prepare(root, *, width=512, depth=8, datasets=None, domains=None, devices=No
     if any(t['depends'] and t['depends'] not in identities for t in manifest['tasks']):
         raise ValueError("Missing pretraining dependency")
     manifest['runtime_hashes'] = {str(p.relative_to(source)): digest(p)
-                                 for p in (source / 'tools/queue').glob('*.py')}
+                                 for p in (source / 'tools/model_study').glob('*.py')}
     for gpu in manifest['devices']:
         Budget(root / f'usage/gpu{gpu}', gpu_hours=None).initialize()
     (root / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')

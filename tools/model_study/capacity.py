@@ -140,7 +140,7 @@ def worker(path, gpu, output):
               'seconds_per_update': times, 'attention': attention_backends(model),
               'allocator_limit_mib': min(0.9 * total, limit)}
     if stage == 'finetune':
-        from tools.queue.benchmark import inference
+        from tools.model_study.benchmark import inference
 
         result['inference'] = inference(model, eeg, ids, config)
     Path(output).write_text(json.dumps(result, indent=2) + '\n')
@@ -188,7 +188,7 @@ def profile(path, measurement_gpu=None):
                                for r in records}}
     feasible(result, manifest)
     (path.parent / 'capacity.json').write_text(json.dumps(result, indent=2) + '\n')
-    from tools.queue.prepare import digest
+    from tools.model_study.prepare import digest
 
     manifest['capacity_sha256'] = digest(path.parent / 'capacity.json')
     path.write_text(json.dumps(manifest, indent=2) + '\n')
@@ -203,7 +203,7 @@ if __name__ == '__main__':
     parser.add_argument('--parent', type=int)
     args = parser.parse_args()
     if args.worker:
-        from tools.queue.process import protect_parent
+        from tools.model_study.process import protect_parent
 
         protect_parent(args.parent)
         worker(args.worker, args.gpu, args.output)

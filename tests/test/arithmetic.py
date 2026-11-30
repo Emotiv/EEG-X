@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from eegx.model.factory import create_model
-from tools.queue.flops import dense_counts, verify
+from tools.model_study.flops import dense_counts, verify
 
 
 @pytest.mark.parametrize('width,channels,batch', [(16, 3, 1), (32, 4, 2)])

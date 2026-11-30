@@ -204,9 +204,9 @@ YAMLs. Review its source and generated configs before measuring capacity or
 starting training. This preserves existing outputs and the saved data splits:
 
 ```sh
-python tools/queue/prepare.py --root .runs/eegx/d8w512 --depth 8 --width 512
-python .runs/eegx/d8w512/source/tools/queue/capacity.py --manifest .runs/eegx/d8w512/manifest.json
-python .runs/eegx/d8w512/source/tools/queue/run.py --manifest .runs/eegx/d8w512/manifest.json
+python tools/model_study/prepare.py --root .runs/eegx/d8w512 --depth 8 --width 512
+python .runs/eegx/d8w512/source/tools/model_study/capacity.py --manifest .runs/eegx/d8w512/manifest.json
+python .runs/eegx/d8w512/source/tools/model_study/run.py --manifest .runs/eegx/d8w512/manifest.json
 ```
 
 The queue uses both GPUs as measured peak memory allows. W&B records the model
