@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pretrain.pipeline.checkpoint import model_weights, save
+from pretrain.pipeline.checkpoint import model_weights, save_selected
 from pretrain.pipeline.data import Windows
 
 
@@ -50,7 +50,7 @@ class ValidationSelection:
         if state["best_loss"] is None or value < state["best_loss"]:
             state["best_loss"] = value
             state["best_epoch"] = epoch
-            save(
+            save_selected(
                 self.output / self.filename,
                 {**model_weights(model, self.config, provenance), "epoch": epoch},
             )

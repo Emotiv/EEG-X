@@ -175,3 +175,37 @@ def test_finetuning_stops_after_validation_patience(tmp_path, monkeypatch):
     assert last["state"]["epoch"] == 6
     assert last["state"]["bad_epochs"] == 5
     assert torch.load(output / "best.pth", weights_only=True)["epoch"] == 1
+
+
+@pytest.mark.parametrize("stage", ["pretrain", "finetune"])
+def test_resume_validates_and_recovers_selected_checkpoint(tmp_path, stage):
+    from pretrain.pipeline.checkpoint import save_selected
+
+    manifest = prepared_fixture(tmp_path / "data")
+    config = configuration()
+    output = tmp_path / "partial"
+    if stage == "pretrain":
+        run, args = training.run, (config, manifest)
+    else:
+        source = training.run(config, manifest, tmp_path / "source")
+        run, args = finetuning.run, (config, manifest, source)
+    run(*args, output)
+    last = output / "last.pth"
+
+    best = torch.load(output / "best.pth", weights_only=True)
+    (output / "best.pth").unlink()
+    with pytest.raises(ValueError, match="selected checkpoint"):
+        run(*args, tmp_path / "missing", resume=last)
+    torch.save({**best, "contract": {}}, output / "best.pth")
+    with pytest.raises(ValueError, match="selected checkpoint"):
+        run(*args, tmp_path / "wrong-contract", resume=last)
+    torch.save({**best, "epoch": best["epoch"] + 1}, output / "best.pth")
+    with pytest.raises(ValueError, match="selected checkpoint"):
+        run(*args, tmp_path / "wrong-epoch", resume=last)
+
+    torch.save(best, output / "best.pth")
+    save_selected(output / "best.pth", {**best, "epoch": best["epoch"] + 1})
+    run(*args, tmp_path / "recovered", resume=last)
+    recovered = torch.load(tmp_path / "recovered" / "best.pth", weights_only=True)
+    assert recovered["epoch"] == best["epoch"]
+    assert recovered["contract"] == best["contract"]

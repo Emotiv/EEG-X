@@ -16,6 +16,7 @@ from pretrain.pipeline.checkpoint import (
     load,
     optimizer_settings,
     restore_rng,
+    restore_selected,
     save,
     set_seed,
     snapshot,
@@ -234,16 +235,11 @@ def run(config, dataset, output, *, device="cpu", budget=None, resume=None, trac
         state = payload["state"]
         optimizer.load_state_dict(payload["optimizer"])
         restore_rng(payload)
+        restore_selected(resume, output, provenance, state["best_epoch"])
         save(output / "last.pth", payload)
         from pretrain.pipeline.probes import carry_completed
 
         carry_completed(Path(resume), output)
-        previous_best = Path(resume).parent / selection.filename
-        if previous_best.exists():
-            save(
-                output / selection.filename,
-                torch.load(previous_best, map_location="cpu", weights_only=True),
-            )
     with configure_compute(config, device) as effective_compute:
         atomic_json(output / "compute.json", effective_compute)
         try:

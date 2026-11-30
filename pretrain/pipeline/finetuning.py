@@ -15,7 +15,9 @@ from pretrain.pipeline.checkpoint import (
     load,
     optimizer_settings,
     restore_rng,
+    restore_selected,
     save,
+    save_selected,
     snapshot,
     source_revision,
     stream_seed,
@@ -148,10 +150,13 @@ def run(
         optimizer.load_state_dict(payload["optimizer"])
         state = payload["state"]
         restore_rng(payload)
+        best_epoch = next(
+            (row["epoch"] for row in state["history"]
+             if row["validation"]["balanced_accuracy"] == state["best_accuracy"]),
+            None,
+        )
+        restore_selected(resume, output, provenance, best_epoch)
         save(output / "last.pth", payload)
-        previous = Path(resume).parent / "best.pth"
-        if previous.exists():
-            save(output / "best.pth", torch.load(previous, map_location="cpu", weights_only=True))
     with configure_compute(config, device) as effective_compute:
         atomic_json(output / "compute.json", effective_compute)
         try:
@@ -244,7 +249,7 @@ def run(
                     or scores["balanced_accuracy"] > state["best_accuracy"]
                 ):
                     state["best_accuracy"] = scores["balanced_accuracy"]
-                    save(
+                    save_selected(
                         output / "best.pth",
                         {
                             "model": model.state_dict(),

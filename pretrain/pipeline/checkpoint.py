@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import random
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -144,6 +145,41 @@ def save(path, payload):
         os.fsync(handle.fileno())
     partial.replace(path)
 
+
+
+def save_selected(path, payload):
+    """Keep the prior selection until the matching training snapshot is durable."""
+    path = Path(path)
+    if path.exists():
+        backup = path.with_name(".previous-best.pth")
+        partial = backup.with_suffix(".partial")
+        shutil.copyfile(path, partial)
+        with partial.open("rb") as handle:
+            os.fsync(handle.fileno())
+        partial.replace(backup)
+    save(path, payload)
+
+
+def restore_selected(resume, output, expected_contract, epoch):
+    """Restore the selection referenced by a training snapshot, if one exists."""
+    if epoch is None:
+        return
+    parent = Path(resume).parent
+    selected = parent / "best.pth"
+    if selected.exists():
+        candidate = torch.load(selected, map_location="cpu", weights_only=True)
+        if candidate.get("epoch") == epoch:
+            if candidate.get("contract") != expected_contract:
+                raise ValueError("Resume rejected: selected checkpoint contract differs")
+            save(Path(output) / "best.pth", candidate)
+            return
+    archived = parent / ".previous-best.pth"
+    if archived.exists():
+        candidate = torch.load(archived, map_location="cpu", weights_only=True)
+        if candidate.get("epoch") == epoch and candidate.get("contract") == expected_contract:
+            save(Path(output) / "best.pth", candidate)
+            return
+    raise ValueError("Resume rejected: selected checkpoint is missing or mismatched")
 
 def restore_rng(payload):
     rng = payload["rng"]
