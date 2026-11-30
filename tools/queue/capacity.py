@@ -50,20 +50,20 @@ def process_memory():
 
 
 def worker(path, gpu, output):
-    from pretrain.gpu import available_gpu, gpu_snapshot
+    from eegx.gpu import available_gpu, gpu_snapshot
 
     state = gpu_snapshot(gpu)
     os.environ['CUDA_VISIBLE_DEVICES'] = available_gpu(gpu, allow_busy=True)
     os.environ['CUBLAS_WORKSPACE_CONFIG'] = ':4096:8'
     import torch
     from torch.utils.data import default_collate
-    from pretrain.compute import configure_compute, autocast_context
-    from pretrain.models.factory import Classifier, create_model, masks, attention_backends
-    from pretrain.pipeline.checkpoint import set_seed, software_contract
-    from pretrain.pipeline.dataset import DatasetReference, Windows
-    from pretrain.pipeline.downstream import optimizer_groups
-    from pretrain.pipeline.training import optimizer_for
-    from pretrain.train import read_config, resolve_run_config
+    from eegx.compute import configure_compute, autocast_context
+    from eegx.model.factory import Classifier, create_model, masks, attention_backends
+    from eegx.checkpoint import set_seed, software_contract
+    from eegx.data.dataset import DatasetReference, Windows
+    from eegx.training.downstream import optimizer_groups
+    from eegx.training.training import optimizer_for
+    from eegx.train import read_config, resolve_run_config
 
     torch.set_num_threads(2)
     settings = read_config(path)
@@ -149,7 +149,7 @@ def worker(path, gpu, output):
 
 
 def profile(path, measurement_gpu=None):
-    from pretrain.pipeline.checkpoint import software_contract
+    from eegx.checkpoint import software_contract
 
     path = Path(path).resolve()
     manifest = json.loads(path.read_text())
@@ -175,7 +175,7 @@ def profile(path, measurement_gpu=None):
                            check=True, env={**os.environ, 'OMP_NUM_THREADS': '2',
                                             'MKL_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'})
         record = json.loads(target.read_text())
-        from pretrain.train import read_config
+        from eegx.train import read_config
 
         if (memory_contract(record['config']) != memory_contract(read_config(config_path))
                 or (measurement_gpu is not None and record['gpu'] != measurement_gpu)):

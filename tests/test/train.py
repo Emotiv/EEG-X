@@ -10,7 +10,7 @@ import pytest
 import torch
 import yaml
 
-from pretrain.train import read_config
+from eegx.train import read_config
 from tests.test.pipeline.data import prepared_fixture
 
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_all_paper_configs_use_the_selected_gpu_recipe():
-    from pretrain.compute import compute_policy
+    from eegx.compute import compute_policy
 
     paths = sorted((ROOT / "configs").glob("*.yaml"))
     stages = {"pretrain": 0, "finetune": 0, "linear_probe": 0}
@@ -39,7 +39,7 @@ def test_all_paper_configs_use_the_selected_gpu_recipe():
 
 def invoke(config, cwd):
     return subprocess.run(
-        [sys.executable, "-m", "pretrain", "train", "--config", str(config)],
+        [sys.executable, str(ROOT / "main.py"), "train", "--config", str(config)],
         cwd=cwd,
         env={**os.environ, "CUDA_VISIBLE_DEVICES": "", "OMP_NUM_THREADS": "1"},
         capture_output=True,
@@ -102,7 +102,7 @@ def test_yaml_command_resumes_a_model_from_an_older_source(tmp_path, normalizati
     resumed = yaml.safe_load((output / "config.yaml").read_text())
     resumed.update(output=str(tmp_path / "resumed"), resume=str(output / "training" / "last.pth"))
     path.write_text(yaml.safe_dump(resumed))
-    command = [sys.executable, "-m", "pretrain", "train", "--config", str(path)]
+    command = [sys.executable, str(ROOT / "main.py"), "train", "--config", str(path)]
     completed = subprocess.run(
         command,
         cwd=tmp_path,
@@ -146,7 +146,7 @@ def test_main_script_logs_real_offline_wandb_metrics_and_evaluates(tmp_path):
         "wandb": {"enabled": True, "project": "eegx-test", "mode": "offline"},
     }
     config.write_text(yaml.safe_dump(settings))
-    command = [sys.executable, "Main.py", "--config", str(config)]
+    command = [sys.executable, "main.py", "train", "--config", str(config)]
     completed = subprocess.run(
         command,
         cwd=ROOT,
@@ -194,7 +194,7 @@ def test_main_script_logs_real_offline_wandb_metrics_and_evaluates(tmp_path):
 
 
 def test_yaml_command_accepts_data_without_upstream_rasr_evidence(tmp_path):
-    from pretrain.pipeline.dataset import read_metadata
+    from eegx.data.dataset import read_metadata
 
     dataset = prepared_fixture(tmp_path / "data")
     assert "non_rasr_evidence" not in read_metadata(dataset)
@@ -250,7 +250,7 @@ def test_one_main_command_runs_seed_list_locally_with_separate_wandb_runs(tmp_pa
         )
     )
     completed = subprocess.run(
-        [sys.executable, str(ROOT / "Main.py"), "--config", str(config)],
+        [sys.executable, str(ROOT / "main.py"), "train", "--config", str(config)],
         cwd=tmp_path,
         capture_output=True,
         text=True,

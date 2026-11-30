@@ -1,8 +1,8 @@
 import numpy as np
 import torch
 
-from pretrain.pipeline import readout
-from pretrain.pipeline.budget import NoGpuBudget
+from eegx.training import readout
+from eegx.training.budget import NoGpuBudget
 
 
 def test_probe_stops_on_validation_and_restores_rng(tmp_path, monkeypatch, capsys):

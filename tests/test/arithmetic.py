@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from pretrain.models.factory import create_model
+from eegx.model.factory import create_model
 from tools.queue.flops import dense_counts, verify
 
 

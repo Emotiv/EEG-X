@@ -5,8 +5,8 @@ import copy
 import pytest
 import torch
 
-from pretrain.models.factory import create_model, masks
-from pretrain.objectives import DEFAULT_HYDRA_TARGET, validate_objective
+from eegx.model.factory import create_model, masks
+from eegx.objectives import DEFAULT_HYDRA_TARGET, validate_objective
 
 
 def candidate(**changes):
@@ -59,7 +59,7 @@ def test_targets_are_detached_channel_local_and_match_reference_transform():
 
 
 def test_response_bounded_target_batches_preserve_features_and_rng():
-    from pretrain.models.targets import HydraPatchTarget
+    from eegx.model.targets import HydraPatchTarget
 
     large = HydraPatchTarget(32, DEFAULT_HYDRA_TARGET)
     small = HydraPatchTarget(32, DEFAULT_HYDRA_TARGET, max_response_elements=1024)
@@ -94,7 +94,7 @@ def test_candidate_checkpoint_rejects_a_different_target_recipe():
 def test_target_training_saves_a_usable_checkpoint_and_logs_the_actual_objective(tmp_path):
     from types import SimpleNamespace
 
-    from pretrain.pipeline.training import run
+    from eegx.training.training import run
     from tests.test.pipeline.data import prepared_fixture
 
     rows = []

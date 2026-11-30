@@ -19,10 +19,10 @@ from tools.queue.process import start, protect_parent  # noqa: E402
 
 
 def validate(path):
-    from pretrain.pipeline.checkpoint import software_contract
-    from pretrain.train import read_config
+    from eegx.checkpoint import software_contract
+    from eegx.train import read_config
     from tools.queue.capacity import hardware, feasible, memory_contract
-    from pretrain.pipeline.dataset import DatasetReference, read_metadata
+    from eegx.data.dataset import DatasetReference, read_metadata
 
     root = Path(path).resolve().parent
     manifest = json.loads(Path(path).read_text())
@@ -115,8 +115,8 @@ def complete(task):
 
 
 def run(path):
-    from pretrain.metadata import atomic_json
-    from pretrain.train import read_config
+    from eegx.metadata import atomic_json
+    from eegx.train import read_config
     from tools.queue.capacity import reservation
 
     path = Path(path).resolve()
@@ -218,7 +218,7 @@ def run(path):
 
 def child(config, parent):
     protect_parent(parent)
-    from pretrain.train import run_config
+    from eegx.train import run_config
 
     run_config(config)
 

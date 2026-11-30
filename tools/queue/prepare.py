@@ -39,10 +39,10 @@ def select_study(study, datasets=None, domains=None):
 
 
 def prepare(root, *, width=512, depth=8, datasets=None, domains=None, devices=None):
-    from pretrain.pipeline.budget import Budget
-    from pretrain.pipeline.checkpoint import software_contract
-    from pretrain.models.factory import resolve_model_config
-    from pretrain.train import read_config
+    from eegx.training.budget import Budget
+    from eegx.checkpoint import software_contract
+    from eegx.model.factory import resolve_model_config
+    from eegx.train import read_config
 
     size = resolve_model_config({"width": width, "depth": depth})["size"]
     study = select_study(json.loads((ROOT / 'data/study.json').read_text()), datasets, domains)
@@ -57,8 +57,8 @@ def prepare(root, *, width=512, depth=8, datasets=None, domains=None, devices=No
     source = root / "source"
     tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
     retained = [name for name in tracked if name and (
-        name.startswith(('pretrain/', 'tools/queue/', 'docs/', 'configs/'))
-        or name in {'Main.py', 'uv.lock', 'pyproject.toml', 'CONTEXT.md'})]
+        name.startswith(('eegx/', 'tools/queue/', 'docs/', 'configs/'))
+        or name in {'main.py', 'uv.lock', 'pyproject.toml', 'CONTEXT.md'})]
     for name in retained:
         target = source / name
         target.parent.mkdir(parents=True, exist_ok=True)

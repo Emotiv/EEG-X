@@ -68,7 +68,7 @@ def verify(model, eeg, ids, classes):
     """Check the formulas against actual CPU reference forward/backward execution."""
     import torch
     from torch.utils.flop_counter import FlopCounterMode
-    from pretrain.models.factory import Classifier, masks
+    from eegx.model.factory import Classifier, masks
 
     expected = dense_counts(model, eeg.shape[1], eeg.shape[2], classes)
     classifier = Classifier(model.encoder, classes).eval()
@@ -91,9 +91,9 @@ def verify(model, eeg, ids, classes):
 
 def report(widths, datasets, *, trace=False):
     import torch
-    from pretrain.models.factory import create_model
-    from pretrain.pipeline.dataset import DatasetReference, read_metadata
-    from pretrain.pipeline.checkpoint import dataset_identity
+    from eegx.model.factory import create_model
+    from eegx.data.dataset import DatasetReference, read_metadata
+    from eegx.checkpoint import dataset_identity
 
     torch.set_num_threads(2)
     protocol = json.loads((ROOT / 'data/protocol.json').read_text())

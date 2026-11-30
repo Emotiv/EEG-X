@@ -5,7 +5,7 @@ import statistics
 
 def inference(model, eeg, ids, config, *, warmup=10, iterations=50):
     import torch
-    from pretrain.compute import autocast_context, configure_compute
+    from eegx.compute import autocast_context, configure_compute
 
     model.eval()
     batches = {}

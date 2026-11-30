@@ -3,7 +3,7 @@ import pickle
 import numpy as np
 import pytest
 
-from pretrain.pipeline.artifacts import inspect_artifact, summarize
+from eegx.data.artifacts import inspect_artifact, summarize
 
 
 @pytest.mark.parametrize("protocol", [4, 5])

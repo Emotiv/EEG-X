@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from pretrain.optimizers.stable_adamw import StableAdamW
+from eegx.optimizers.stable_adamw import StableAdamW
 
 
 @pytest.mark.parametrize("weight_decay,decouple_lr", [(0.0, False), (0.01, False), (0.01, True)])

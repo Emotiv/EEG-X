@@ -7,8 +7,8 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from pretrain.models.dictionary import SoftDiCT, _ieee_dictionary_math
-from pretrain.objectives import DEFAULT_HYDRA, validate_objective
+from eegx.model.dictionary import SoftDiCT, _ieee_dictionary_math
+from eegx.objectives import DEFAULT_HYDRA, validate_objective
 
 
 def reference_counts(transform, eeg):
@@ -159,9 +159,9 @@ def test_fused_dictionary_rejects_unsupported_group_layouts(groups, k):
     reason="Explicit bounded GPU dictionary check required",
 )
 def test_fused_gpu_dictionary_matches_reference_values_and_gradients():
-    from pretrain.compute import configure_compute
-    from pretrain.pipeline.budget import Budget
-    from pretrain.gpu import available_gpu
+    from eegx.compute import configure_compute
+    from eegx.training.budget import Budget
+    from eegx.gpu import available_gpu
 
     path = os.environ.get("EEGX_BUDGET_PATH")
     if not path:

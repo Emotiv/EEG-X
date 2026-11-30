@@ -3,11 +3,11 @@ import json
 import pytest
 import torch
 
-from pretrain.compute import DEFAULT_COMPUTE
-from pretrain.pipeline.budget import BudgetStop, NoGpuBudget
-from pretrain.pipeline.downstream import classifier, optimizer_groups
-from pretrain.pipeline.training import run
-from pretrain.objectives import DEFAULT_HYDRA
+from eegx.compute import DEFAULT_COMPUTE
+from eegx.training.budget import BudgetStop, NoGpuBudget
+from eegx.training.downstream import classifier, optimizer_groups
+from eegx.training.training import run
+from eegx.objectives import DEFAULT_HYDRA
 from tests.test.pipeline.data import prepared_fixture
 
 
@@ -116,7 +116,7 @@ def test_early_stopping_retains_the_lowest_validation_checkpoint(tmp_path):
 
 
 def test_warmup_never_restarts_the_learning_rate():
-    from pretrain.pipeline.training import schedule
+    from eegx.training.training import schedule
 
     assert schedule(9, 0, 1, 100, warmup_epochs=10) == pytest.approx(2.4e-4)
     assert 2.3e-4 < schedule(10, 0, 1, 100, warmup_epochs=10) < 2.4e-4

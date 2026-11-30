@@ -138,7 +138,7 @@ if config.get('fail'): sys.exit(7)
     monkeypatch.setattr(run, 'validate', lambda *a: (manifest,
                          {'reservations': {'toy/pretrain': 1, 'toy/finetune': 1}}))
     monkeypatch.setattr(run, 'available', lambda *a: {0: 1})
-    monkeypatch.setattr('pretrain.train.read_config', lambda p: yaml.safe_load(Path(p).read_text()))
+    monkeypatch.setattr('eegx.train.read_config', lambda p: yaml.safe_load(Path(p).read_text()))
     assert run.run(path) == int(fail)
     state = json.loads((tmp_path / 'queue-state.json').read_text())
     assert state['status']['pretrain'] == ('failed' if fail else 'complete')
@@ -194,8 +194,8 @@ def test_inference_benchmark_uses_declared_compute_policy_and_reports_batch_thro
         def elapsed_time(self, other):
             return 8.0
 
-    monkeypatch.setattr('pretrain.compute.configure_compute', policy)
-    monkeypatch.setattr('pretrain.compute.autocast_context', lambda *args: nullcontext())
+    monkeypatch.setattr('eegx.compute.configure_compute', policy)
+    monkeypatch.setattr('eegx.compute.autocast_context', lambda *args: nullcontext())
     monkeypatch.setattr(torch.cuda, 'synchronize', lambda: None)
     monkeypatch.setattr(torch.cuda, 'Event', Event)
     result = inference(Model(), torch.zeros(64, 14, 256), torch.zeros(64, 14),

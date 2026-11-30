@@ -99,7 +99,7 @@ Use Python 3.12 or 3.13. Install the pinned environment:
 
 ```sh
 uv sync --locked --dev
-uv run --locked --no-active python Main.py --help
+uv run --locked --no-active python main.py --help
 ```
 
 ## Data
@@ -138,14 +138,22 @@ PYTHON
 To rebuild from the earlier prepared corpus, use the saved protocol:
 
 ```sh
-uv run --locked --no-active python -m pretrain.pipeline.release \
+uv run --locked --no-active python main.py split \
   --source /path/to/original-prepared-data \
   --output .runs/rebuilt-data --protocol data/protocol.json
 ```
 
 The output directory must be new. Copy its HDF5 files into `data/` to use the
 configs below. The builder preserves signal values and audits all window hashes.
-For native recording preparation, see `python -m pretrain.pipeline.prepare --help`.
+For native recording preparation, see `python main.py prepare --help`.
+
+## Project layout
+
+- `main.py`: commands for training, preparing data and creating fixed splits.
+- `eegx/model/`: EEG-X model and spatial encoding.
+- `eegx/data/`: dataset adapters, preprocessing, HDF5 access and splits.
+- `eegx/training/`: training, evaluation and experiment utilities.
+- `configs/`: experiment configurations; `tests/`: automated checks.
 
 ## Reproduce training
 
@@ -161,7 +169,7 @@ For a new study, initialize the budget at the path configured in YAML:
 
 ```sh
 uv run --locked --no-active python - <<'PYTHON'
-from pretrain.pipeline.budget import Budget
+from eegx.training.budget import Budget
 Budget(".runs/eegx-fixed-v1/usage/gpu1").initialize()
 PYTHON
 ```
@@ -180,7 +188,7 @@ TUAB source before cross-domain evaluation. Logs remain in each run output.
 For a single stage:
 
 ```sh
-uv run --locked --no-active python Main.py --config configs/stew.yaml
+uv run --locked --no-active python main.py train --config configs/stew.yaml
 ```
 
 In-domain fine-tuning uses each seed's selected pretraining checkpoint.

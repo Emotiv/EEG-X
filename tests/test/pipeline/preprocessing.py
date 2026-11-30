@@ -13,10 +13,10 @@ import pytest
 import yaml
 from sklearn.preprocessing import StandardScaler
 
-from pretrain.pipeline.adapters.stew import Stew
-from pretrain.pipeline.preprocessing import preprocess, profile
-from pretrain.pipeline.dataset import read_metadata
-from pretrain.pipeline.splits import validate_run_dataset
+from eegx.data.adapters.stew import Stew
+from eegx.data.preprocessing import preprocess, profile
+from eegx.data.dataset import read_metadata
+from eegx.data.splits import validate_run_dataset
 
 CHANNELS = Stew.channels
 
@@ -51,8 +51,8 @@ def test_existing_prepare_command_keeps_native_reference_and_uses_new_profile(tm
     result = subprocess.run(
         [
             sys.executable,
-            "-m",
-            "pretrain.pipeline.prepare",
+            "main.py",
+            "prepare",
             "--task",
             "stew",
             "--raw",
@@ -97,7 +97,7 @@ def test_existing_prepare_command_keeps_native_reference_and_uses_new_profile(tm
         )
     )
     rejected = subprocess.run(
-        [sys.executable, "Main.py", "--config", str(config)],
+        [sys.executable, "main.py", "train", "--config", str(config)],
         cwd=ROOT,
         env={**os.environ, "CUDA_VISIBLE_DEVICES": "", "OMP_NUM_THREADS": "1"},
         capture_output=True,

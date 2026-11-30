@@ -7,16 +7,16 @@ import mne
 import numpy as np
 from scipy.io import savemat
 
-from pretrain.pipeline.adapters.bciciv import Bciciv
-from pretrain.pipeline.adapters.kalunga import CHANNELS, RUN_COUNTS, Kalunga
-from pretrain.pipeline.download import digest
-from pretrain.channel_identity import sha256_file
-from pretrain.pipeline.adapters.crowdsourced import Crowdsourced, CHANNELS as EPOC_CHANNELS
+from eegx.data.adapters.bciciv import Bciciv
+from eegx.data.adapters.kalunga import CHANNELS, RUN_COUNTS, Kalunga
+from eegx.data.download import digest
+from eegx.channel_identity import sha256_file
+from eegx.data.adapters.crowdsourced import Crowdsourced, CHANNELS as EPOC_CHANNELS
 
 
 def test_tuev_keeps_native_subject_ids_in_both_source_partitions(tmp_path, monkeypatch):
-    from pretrain.pipeline.adapters import tuev
-    from pretrain.pipeline.adapters.tuab import CHANNELS as TUEV_CHANNELS
+    from eegx.data.adapters import tuev
+    from eegx.data.adapters.tuab import CHANNELS as TUEV_CHANNELS
 
     paths = [
         tmp_path / "train/aaaaaaar/aaaaaaar_00000001.edf",
@@ -42,7 +42,7 @@ def test_tuev_keeps_native_subject_ids_in_both_source_partitions(tmp_path, monke
 
 def test_tuev_rejects_unknown_ownership(tmp_path):
     import pytest
-    from pretrain.pipeline.adapters import tuev
+    from eegx.data.adapters import tuev
 
     path = tmp_path / "train/unknown-owner/record.edf"
     path.parent.mkdir(parents=True)

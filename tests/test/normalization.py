@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from pretrain.normalization import RMSNorm, parameter_free_rms_norm
+from eegx.normalization import RMSNorm, parameter_free_rms_norm
 
 
 @pytest.mark.parametrize("weighted", [False, True])
@@ -37,7 +37,7 @@ def test_invalid_rms_backend_is_rejected():
     (4, 1, False), (4, 4, True), (4, 7, False), (4, 9, True),
 ])
 def test_unsupported_cuda_shapes_use_native_fallback_without_allocation(monkeypatch, rows, width, weighted):
-    import pretrain.normalization as normalization
+    import eegx.normalization as normalization
 
     class MetadataOnlyTensor:
         is_cuda = True

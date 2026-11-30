@@ -4,10 +4,10 @@ import h5py
 import numpy as np
 import pytest
 
-from pretrain.channel_identity import sha256_file
-from pretrain.pipeline.data import Windows
-from pretrain.pipeline.preprocessing import profile
-from pretrain.pipeline.processed import prepare
+from eegx.channel_identity import sha256_file
+from eegx.data.data import Windows
+from eegx.data.preprocessing import profile
+from eegx.data.processed import prepare
 
 
 def release_contract(tmp_path):
@@ -63,8 +63,8 @@ def test_processed_release_keeps_values_and_freezes_source_evidence(tmp_path):
 
 
 def test_preparation_publishes_only_the_complete_manifest(tmp_path, monkeypatch):
-    from pretrain.pipeline import processed
-    from pretrain.pipeline.splits import validate_prepared_input
+    from eegx.data import processed
+    from eegx.data.splits import validate_prepared_input
 
     path, _, _, _ = release_contract(tmp_path)
     prepared = tmp_path / "prepared.h5"
@@ -82,7 +82,7 @@ def test_preparation_publishes_only_the_complete_manifest(tmp_path, monkeypatch)
 
 
 def test_processed_release_can_preserve_values_without_upstream_history(tmp_path):
-    from pretrain.pipeline.preprocessing import processed_profile
+    from eegx.data.preprocessing import processed_profile
 
     path, values, _, contract = release_contract(tmp_path)
     artifact = tmp_path / contract["artifact"]

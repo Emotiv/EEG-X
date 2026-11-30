@@ -5,8 +5,8 @@ import json
 import pytest
 import wandb
 
-from pretrain.pipeline.training import resolve_training_config
-from pretrain.tracking import track
+from eegx.training.training import resolve_training_config
+from eegx.tracking import track
 
 
 class RecordedRun:
@@ -33,7 +33,7 @@ class RecordedRun:
 
 
 def test_neuralbench_root_metrics_keep_real_optimizer_and_step_values():
-    from pretrain.tracking import Tracker
+    from eegx.tracking import Tracker
 
     run = RecordedRun()
     logger = Tracker(run, optimizer_name="StableAdamW")
@@ -48,7 +48,7 @@ def test_neuralbench_root_metrics_keep_real_optimizer_and_step_values():
 
 
 def test_cloud_checkpoint_flag_rejects_string_booleans():
-    from pretrain.tracking import validate_settings
+    from eegx.tracking import validate_settings
 
     with pytest.raises(ValueError, match='wandb.upload_checkpoints must be a boolean'):
         validate_settings({'enabled': True, 'upload_checkpoints': 'false'})
@@ -114,7 +114,7 @@ def test_embedded_probes_share_pretraining_run_then_finetuning_logs_final_test(
     import torch
     import yaml
 
-    from pretrain.train import run_config
+    from eegx.train import run_config
     from tests.test.pipeline.data import prepared_fixture
 
     prepared_fixture(tmp_path / "data")
@@ -289,7 +289,7 @@ def test_linear_probe_run_uses_the_same_stage_and_job_type(tmp_path, monkeypatch
 
 
 def test_stopped_run_is_not_marked_complete(tmp_path, monkeypatch):
-    from pretrain.pipeline.budget import BudgetStop
+    from eegx.training.budget import BudgetStop
 
     run = RecordedRun()
     monkeypatch.setattr(wandb, "init", lambda **kwargs: run)
@@ -312,9 +312,9 @@ def test_yaml_resume_after_an_optimizer_update_keeps_weights_and_wandb_identity(
     import torch
     import yaml
 
-    from pretrain.pipeline import training
-    from pretrain.pipeline.budget import BudgetStop, NoGpuBudget
-    from pretrain.train import run_config
+    from eegx.training import training
+    from eegx.training.budget import BudgetStop, NoGpuBudget
+    from eegx.train import run_config
     from tests.test.pipeline.data import prepared_fixture
 
     prepared_fixture(tmp_path / "data")
@@ -384,9 +384,9 @@ def test_yaml_resume_after_an_optimizer_update_keeps_weights_and_wandb_identity(
 def test_linear_readout_logs_neuralbench_names_and_weighted_epoch_loss(tmp_path, monkeypatch):
     import math
     import numpy as np
-    from pretrain.pipeline.budget import NoGpuBudget
-    from pretrain.pipeline.readout import fit_readout
-    from pretrain.tracking import Tracker
+    from eegx.training.budget import NoGpuBudget
+    from eegx.training.readout import fit_readout
+    from eegx.tracking import Tracker
 
     monkeypatch.setattr(wandb.plot, "confusion_matrix", lambda **kwargs: "confusion-table")
     run = RecordedRun()
@@ -421,7 +421,7 @@ def test_linear_readout_logs_neuralbench_names_and_weighted_epoch_loss(tmp_path,
 
 
 def test_final_test_scores_log_once_and_keep_summary_values():
-    from pretrain.tracking import Tracker
+    from eegx.tracking import Tracker
 
     run = RecordedRun()
     logger = Tracker(run)

@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 import torch
 
-from pretrain.pipeline import finetuning, linear_probe, training
-from pretrain.pipeline.budget import BudgetStop, NoGpuBudget
-from pretrain.pipeline.data import Windows
-from pretrain.tracking import Tracker
+from eegx.training import finetuning, linear_probe, training
+from eegx.training.budget import BudgetStop, NoGpuBudget
+from eegx.data.data import Windows
+from eegx.tracking import Tracker
 from tests.test.tracking import RecordedRun
 from tests.test.pipeline.data import prepared_fixture
 from tests.test.pipeline.training import configuration
@@ -179,7 +179,7 @@ def test_finetuning_stops_after_validation_patience(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("stage", ["pretrain", "finetune"])
 def test_resume_validates_and_recovers_selected_checkpoint(tmp_path, stage):
-    from pretrain.pipeline.checkpoint import save_selected
+    from eegx.checkpoint import save_selected
 
     manifest = prepared_fixture(tmp_path / "data")
     config = configuration()

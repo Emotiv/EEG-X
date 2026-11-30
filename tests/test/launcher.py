@@ -14,8 +14,8 @@ def launch(tmp_path, fail_config=""):
     executable = tmp_path / "fake python"
     executable.write_text(
         '#!/bin/sh\n'
-        'printf "%s\\n" "$3" >> "$EEGX_TEST_CALLS"\n'
-        'if [ "${3##*/}" = "$EEGX_TEST_FAIL_CONFIG" ]; then exit 7; fi\n'
+        'printf "%s\\n" "$4" >> "$EEGX_TEST_CALLS"\n'
+        'if [ "${4##*/}" = "$EEGX_TEST_FAIL_CONFIG" ]; then exit 7; fi\n'
     )
     executable.chmod(0o755)
     calls = tmp_path / "calls.txt"
