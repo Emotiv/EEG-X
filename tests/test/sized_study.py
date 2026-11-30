@@ -138,7 +138,7 @@ if config.get('fail'): sys.exit(7)
     monkeypatch.setattr(run, 'validate', lambda *a: (manifest,
                          {'reservations': {'toy/pretrain': 1, 'toy/finetune': 1}}))
     monkeypatch.setattr(run, 'available', lambda *a: {0: 1})
-    monkeypatch.setattr('eegx.train.read_config', lambda p: yaml.safe_load(Path(p).read_text()))
+    monkeypatch.setattr('eegx.runner.read_config', lambda p: yaml.safe_load(Path(p).read_text()))
     assert run.run(path) == int(fail)
     state = json.loads((tmp_path / 'queue-state.json').read_text())
     assert state['status']['pretrain'] == ('failed' if fail else 'complete')

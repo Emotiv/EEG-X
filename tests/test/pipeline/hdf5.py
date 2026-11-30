@@ -9,7 +9,8 @@ import pytest
 import torch
 
 from eegx.metadata import fingerprint
-from eegx.data.data import PreparedWriter, Windows, batches
+from eegx.data.dataset import PreparedWriter, Windows
+from eegx.data.batching import batches
 from eegx.data.dataset import DatasetReference, read_metadata
 from eegx.data.preprocessing import profile
 from eegx.data.splits import select_split

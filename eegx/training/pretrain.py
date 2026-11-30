@@ -23,7 +23,7 @@ from eegx.checkpoint import (
     stream_seed,
     write_history,
 )
-from eegx.data.data import batches, chunks, to_device
+from eegx.data.batching import batches, chunks, to_device
 from eegx.data.dataset import Windows, open_dataset
 from eegx.metrics import LossTotals
 from eegx.training.selection import ValidationSelection

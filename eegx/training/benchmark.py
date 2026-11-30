@@ -145,10 +145,10 @@ def benchmark(
 
     import torch
     from contextlib import nullcontext
-    from eegx.training import training
+    from eegx.training import pretrain as training
     from eegx.model.factory import resolve_model_config
     from eegx.checkpoint import software_contract
-    from eegx.data.data import Windows
+    from eegx.data.dataset import Windows
 
     if torch.cuda.is_initialized():
         raise ValueError("Start a fresh process so physical GPU selection is unambiguous")

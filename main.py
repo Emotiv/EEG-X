@@ -19,7 +19,7 @@ def main():
     split.add_argument("--protocol", required=True)
     args = parser.parse_args()
     if args.command == "train":
-        from eegx.train import run_config
+        from eegx.runner import run_config
 
         print(run_config(args.config))
     elif args.command == "prepare":

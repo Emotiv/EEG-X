@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from eegx.channel_identity import sha256_file
-from eegx.data.data import Windows
+from eegx.data.dataset import Windows
 from eegx.data.preprocessing import profile
 from eegx.data.processed import prepare
 

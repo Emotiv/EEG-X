@@ -5,7 +5,7 @@ import json
 import pytest
 import wandb
 
-from eegx.training.training import resolve_training_config
+from eegx.training.pretrain import resolve_training_config
 from eegx.tracking import track
 
 
@@ -114,7 +114,7 @@ def test_embedded_probes_share_pretraining_run_then_finetuning_logs_final_test(
     import torch
     import yaml
 
-    from eegx.train import run_config
+    from eegx.runner import run_config
     from tests.test.pipeline.data import prepared_fixture
 
     prepared_fixture(tmp_path / "data")
@@ -312,9 +312,9 @@ def test_yaml_resume_after_an_optimizer_update_keeps_weights_and_wandb_identity(
     import torch
     import yaml
 
-    from eegx.training import training
+    from eegx.training import pretrain as training
     from eegx.training.budget import BudgetStop, NoGpuBudget
-    from eegx.train import run_config
+    from eegx.runner import run_config
     from tests.test.pipeline.data import prepared_fixture
 
     prepared_fixture(tmp_path / "data")

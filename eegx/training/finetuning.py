@@ -22,7 +22,7 @@ from eegx.checkpoint import (
     stream_seed,
     write_history,
 )
-from eegx.data.data import batches, chunks, evaluation_batches, to_device
+from eegx.data.batching import batches, chunks, evaluation_batches, to_device
 from eegx.data.dataset import Windows, open_dataset
 from eegx.training.downstream import (
     classifier,

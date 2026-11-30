@@ -7,7 +7,7 @@ import torch
 
 from eegx.objectives import DEFAULT_HYDRA
 from eegx.checkpoint import set_seed
-from eegx.data.data import Windows
+from eegx.data.dataset import Windows
 from torch.utils.data import default_collate
 from eegx.model.factory import Classifier, create_model, masks
 

@@ -10,7 +10,7 @@ import pytest
 import torch
 import yaml
 
-from eegx.train import read_config
+from eegx.runner import read_config
 from tests.test.pipeline.data import prepared_fixture
 
 

@@ -94,7 +94,7 @@ def test_candidate_checkpoint_rejects_a_different_target_recipe():
 def test_target_training_saves_a_usable_checkpoint_and_logs_the_actual_objective(tmp_path):
     from types import SimpleNamespace
 
-    from eegx.training.training import run
+    from eegx.training.pretrain import run
     from tests.test.pipeline.data import prepared_fixture
 
     rows = []

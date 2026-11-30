@@ -140,7 +140,7 @@ def read_config(path):
 
 def resolve_run_config(settings, metadata):
     """Resolve the same stage recipe for training, profiling and queue validation."""
-    from eegx.training.training import resolve_training_config
+    from eegx.training.pretrain import resolve_training_config
 
     stage = settings["stage"]
     defaults = (
@@ -267,7 +267,7 @@ def run_config(path):
             kwargs = {"device": device, "budget": budget, "tracker": tracker}
             output = root / "training"
             if stage == "pretrain":
-                from eegx.training import training
+                from eegx.training import pretrain as training
 
                 return training.run(config, dataset, output, resume=resume, **kwargs)
             if stage == "finetune":

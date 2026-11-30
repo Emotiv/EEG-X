@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from itertools import islice
 import json
 
-from eegx.data.data import PreparedWriter
+from eegx.data.dataset import PreparedWriter
 from eegx.data.preprocessing import preprocess, profile
 from eegx.data.dataset.schema import portable
 from eegx.data.dataset.catalog import sampling

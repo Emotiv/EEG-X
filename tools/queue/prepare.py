@@ -42,7 +42,7 @@ def prepare(root, *, width=512, depth=8, datasets=None, domains=None, devices=No
     from eegx.training.budget import Budget
     from eegx.checkpoint import software_contract
     from eegx.model.factory import resolve_model_config
-    from eegx.train import read_config
+    from eegx.runner import read_config
 
     size = resolve_model_config({"width": width, "depth": depth})["size"]
     study = select_study(json.loads((ROOT / 'data/study.json').read_text()), datasets, domains)

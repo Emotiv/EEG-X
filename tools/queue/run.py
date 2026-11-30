@@ -20,7 +20,7 @@ from tools.queue.process import start, protect_parent  # noqa: E402
 
 def validate(path):
     from eegx.checkpoint import software_contract
-    from eegx.train import read_config
+    from eegx.runner import read_config
     from tools.queue.capacity import hardware, feasible, memory_contract
     from eegx.data.dataset import DatasetReference, read_metadata
 
@@ -116,7 +116,7 @@ def complete(task):
 
 def run(path):
     from eegx.metadata import atomic_json
-    from eegx.train import read_config
+    from eegx.runner import read_config
     from tools.queue.capacity import reservation
 
     path = Path(path).resolve()
@@ -218,7 +218,7 @@ def run(path):
 
 def child(config, parent):
     protect_parent(parent)
-    from eegx.train import run_config
+    from eegx.runner import run_config
 
     run_config(config)
 

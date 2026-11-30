@@ -4,9 +4,9 @@ import numpy as np
 import pytest
 import torch
 
-from eegx.training import finetuning, linear_probe, training
+from eegx.training import finetuning, linear_probe, pretrain as training
 from eegx.training.budget import BudgetStop, NoGpuBudget
-from eegx.data.data import Windows
+from eegx.data.dataset import Windows
 from eegx.tracking import Tracker
 from tests.test.tracking import RecordedRun
 from tests.test.pipeline.data import prepared_fixture

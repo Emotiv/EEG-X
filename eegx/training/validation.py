@@ -7,7 +7,7 @@ import torch
 from eegx.compute import autocast_context
 from eegx.model.factory import masks
 from eegx.checkpoint import stream_seed
-from eegx.data.data import evaluation_batches
+from eegx.data.batching import evaluation_batches
 
 
 def measure(model, view, config, device, budget):

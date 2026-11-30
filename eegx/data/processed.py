@@ -6,7 +6,7 @@ from pathlib import Path
 
 from eegx.channel_identity import sha256_file
 from eegx.data.artifacts import inspect_artifact
-from eegx.data.data import PreparedWriter, TASK_WINDOWS
+from eegx.data.dataset import PreparedWriter, TASK_WINDOWS
 from eegx.data.preprocessing import processed_profile, profile
 from eegx.data.splits import attach_source_evidence
 

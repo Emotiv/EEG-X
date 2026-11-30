@@ -3,15 +3,6 @@
 import torch
 from torch.utils.data import BatchSampler, DataLoader, RandomSampler, SequentialSampler
 
-from eegx.data.dataset import (
-    INDEX_DTYPE as INDEX_DTYPE,
-    SPLITS as SPLITS,
-    TASK_WINDOWS as TASK_WINDOWS,
-    PreparedWriter as PreparedWriter,
-    Windows as Windows,
-    subject_split as subject_split,
-)
-
 
 class _StoppableBatchSampler(BatchSampler):
     """Stop scheduling new batches while existing worker tasks finish."""

@@ -62,8 +62,8 @@ def worker(path, gpu, output):
     from eegx.checkpoint import set_seed, software_contract
     from eegx.data.dataset import DatasetReference, Windows
     from eegx.training.downstream import optimizer_groups
-    from eegx.training.training import optimizer_for
-    from eegx.train import read_config, resolve_run_config
+    from eegx.training.pretrain import optimizer_for
+    from eegx.runner import read_config, resolve_run_config
 
     torch.set_num_threads(2)
     settings = read_config(path)
@@ -175,7 +175,7 @@ def profile(path, measurement_gpu=None):
                            check=True, env={**os.environ, 'OMP_NUM_THREADS': '2',
                                             'MKL_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'})
         record = json.loads(target.read_text())
-        from eegx.train import read_config
+        from eegx.runner import read_config
 
         if (memory_contract(record['config']) != memory_contract(read_config(config_path))
                 or (measurement_gpu is not None and record['gpu'] != measurement_gpu)):

@@ -5,7 +5,7 @@ import pytest
 import torch
 
 from eegx.checkpoint import contract, save
-from eegx.data.data import Windows
+from eegx.data.dataset import Windows
 from eegx.training.exports import export, load
 from eegx.model.factory import create_model
 from tests.test.pipeline.data import prepared_fixture

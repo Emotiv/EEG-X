@@ -2,7 +2,7 @@ import numpy as np
 import torch
 
 from eegx.training.budget import NoGpuBudget
-from eegx.data.data import Windows
+from eegx.data.dataset import Windows
 from eegx.training.examples import save
 from eegx.model.factory import create_model
 from tests.test.pipeline.data import prepared_fixture

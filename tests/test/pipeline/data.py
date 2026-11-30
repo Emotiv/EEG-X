@@ -4,7 +4,7 @@ import h5py
 import numpy as np
 import pytest
 
-from eegx.data.data import PreparedWriter, Windows
+from eegx.data.dataset import PreparedWriter, Windows
 from eegx.data.preprocessing import preprocess, profile
 from eegx.data.dataset import read_metadata
 
@@ -59,7 +59,8 @@ def test_early_loader_exit_drains_only_inflight_batches(tmp_path):
         import sys
         import torch
         from torch.utils.data import Dataset
-        from eegx.data.data import Windows, batches
+        from eegx.data.dataset import Windows
+        from eegx.data.batching import batches
 
         class CountedWindows(Dataset):
             def __init__(self, path, trace):
@@ -100,7 +101,7 @@ def test_managed_loader_preserves_native_batch_order_and_rng(tmp_path, workers, 
     import torch
     from torch.utils.data import DataLoader
 
-    from eegx.data.data import batches
+    from eegx.data.batching import batches
 
     view = Windows(prepared_fixture(tmp_path / "source"), "train")
     reference = DataLoader(

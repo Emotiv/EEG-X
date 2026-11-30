@@ -9,7 +9,7 @@ from sklearn.preprocessing import StandardScaler
 
 from eegx.compute import autocast_context, configure_compute
 from eegx.checkpoint import save, stream_seed, write_history
-from eegx.data.data import evaluation_batches
+from eegx.data.batching import evaluation_batches
 from eegx.metrics import classification
 from eegx.training.selection import selection_metadata
 

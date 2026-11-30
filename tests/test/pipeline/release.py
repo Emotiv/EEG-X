@@ -12,7 +12,7 @@ from eegx.data.dataset import DatasetReference, PreparedWriter, Windows, read_me
 from eegx.data.dataset.schema import bank_fingerprint
 from eegx.data.preprocessing import profile
 from eegx.data.release.build import build_release
-from eegx.train import run_config
+from eegx.runner import run_config
 
 
 def official_fixture(folder):
@@ -88,7 +88,7 @@ def test_two_training_seeds_use_identical_indices_and_different_initial_weights(
     _, dataset, _ = publish(tmp_path)
     from eegx.checkpoint import set_seed
     from eegx.model.factory import create_model
-    from eegx.training.training import resolve_training_config
+    from eegx.training.pretrain import resolve_training_config
 
     memberships, weights = [], []
     for seed in (242, 243):
@@ -119,7 +119,7 @@ def test_main_selects_requested_bank_before_initial_metadata_read(tmp_path, monk
         seen.append((config["seed"], metadata["split_seed"], metadata["subjects"]))
         return {"status": "complete"}
 
-    monkeypatch.setattr("eegx.training.training.run", training)
+    monkeypatch.setattr("eegx.training.pretrain.run", training)
     run_config(path)
     assert seen[0][:2] == (242, 241)
     assert seen[0][2] == read_metadata(dataset)["subjects"]

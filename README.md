@@ -152,12 +152,16 @@ For native recording preparation, see `python main.py prepare --help`.
 - `main.py`: commands for training, preparing data and creating fixed splits.
 - `eegx/model/`: EEG-X model and spatial encoding.
 - `eegx/data/`: dataset adapters, preprocessing, HDF5 access and splits.
-- `eegx/training/`: training, evaluation and experiment utilities.
+- `eegx/data/batching.py`: deterministic batches and device transfers.
+- `eegx/runner.py`: validates configurations and starts each run.
+- `eegx/training/pretrain.py`: pretraining loop and checkpoint selection.
+- `eegx/training/`: fine-tuning, evaluation and experiment utilities.
 - `configs/`: experiment configurations; `tests/`: automated checks.
 
 ## Reproduce training
 
-In `configs/`, set the local device, output, budget and W&B account.
+Configs default to `cuda:0`. In `configs/`, set the local device, output, budget
+and W&B account for your machine.
 Paths resolve beside each YAML. Keep dataset identities, saved splits and training
 settings unchanged. Use the existing budget ledger for an ongoing study.
 Authenticate with `wandb login`, or set `wandb.enabled: false` for local logs.

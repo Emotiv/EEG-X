@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from eegx.metadata import fingerprint
-from eegx.data.data import PreparedWriter
+from eegx.data.dataset import PreparedWriter
 from eegx.data.preprocessing import profile
 from eegx.data.adapters.crowdsourced import CHANNELS
 from eegx.data.adapters.tuab import CHANNELS as TUAB_CHANNELS
@@ -320,9 +320,9 @@ def test_public_yaml_binds_transfer_to_declared_source_release_and_bank(tmp_path
     from eegx.checkpoint import contract, dataset_identity
     from eegx.data.dataset import DatasetReference, read_metadata
     from eegx.data.release.build import build_release
-    from eegx.training.training import resolve_training_config
+    from eegx.training.pretrain import resolve_training_config
     from eegx.model.factory import create_model
-    from eegx.train import run_config
+    from eegx.runner import run_config
     from tests.test.pipeline.release import official_fixture
 
     old = official_fixture(tmp_path / "old")
