@@ -156,12 +156,6 @@ def schedule(
     return minimum + (peak - minimum) * 0.5 * (1 + math.cos(math.pi * ratio))
 
 
-def validation_loss(model, view, config, device, budget):
-    from pretrain.pipeline.validation import measure
-
-    return measure(model, view, config, device, budget)["raw_mse"]
-
-
 def run(config, dataset, output, *, device="cpu", budget=None, resume=None, tracker=None):
     config = resolve_training_config(config)
     budget = budget or NoGpuBudget()

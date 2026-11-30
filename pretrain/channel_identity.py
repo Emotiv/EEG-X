@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import pickle
 from dataclasses import dataclass
 from enum import Enum
 from functools import cached_property, lru_cache
@@ -16,7 +15,6 @@ import numpy as np
 
 
 PRETRAIN_ROOT = Path(__file__).resolve().parent
-STEEGFORMER_VOCABULARY_PATH = PRETRAIN_ROOT / "senloc_file" / "sen_chan_idx.pkl"
 SPATIAL_VOCABULARY_PATH = PRETRAIN_ROOT / "senloc_file" / "senloc.json"
 
 EMOTIV_EPOC_CHANNEL_NAMES = (
@@ -103,31 +101,6 @@ def sha256_file(path: str | Path) -> str:
         for chunk in iter(lambda: handle.read(8 * 1024 * 1024), b""):
             hasher.update(chunk)
     return hasher.hexdigest()
-
-
-@lru_cache(maxsize=8)
-def _load_steegformer_channel_mapping_cached(
-    resolved_path: str,
-) -> dict[str, int]:
-    path = Path(resolved_path)
-    with path.open("rb") as handle:
-        payload = pickle.load(handle)
-    if not isinstance(payload, Mapping):
-        raise ValueError(f"Expected a mapping in {path}")
-    raw_mapping = payload.get("channels_mapping")
-    if not isinstance(raw_mapping, Mapping):
-        raise ValueError(f"channels_mapping missing from {path}")
-    return {
-        normalize_channel_name(channel_name): int(channel_index)
-        for channel_name, channel_index in raw_mapping.items()
-    }
-
-
-def load_steegformer_channel_mapping(
-    path: str | Path = STEEGFORMER_VOCABULARY_PATH,
-) -> dict[str, int]:
-    """Load the frozen historical STEEGFormer name-to-row catalog."""
-    return _load_steegformer_channel_mapping_cached(str(Path(path).expanduser().resolve()))
 
 
 def _position(raw_position: object, *, context: str) -> tuple[float, float, float]:
@@ -421,33 +394,3 @@ def load_channel_vocabulary(
 ) -> ChannelVocabulary:
     """Load and validate a versioned spatial vocabulary artifact."""
     return _load_channel_vocabulary_cached(str(Path(path).expanduser().resolve()))
-
-
-def channel_vocabulary_contract(
-    vocabulary: ChannelVocabulary | None = None,
-) -> dict[str, object]:
-    """Return the exact JSON-safe identity contract for a spatial vocabulary."""
-    resolved = load_channel_vocabulary() if vocabulary is None else vocabulary
-    return {
-        "schema_version": resolved.schema_version,
-        "sha256": resolved.fingerprint,
-        "embedding_capacity": resolved.embedding_capacity,
-        "active_identity_count": resolved.active_identity_count,
-        "accepted_name_count": resolved.accepted_name_count,
-        "reserved_indices": list(resolved.reserved_indices),
-    }
-
-
-def channel_identity_contract(
-    channel_indexing: str | ChannelIndexing,
-) -> dict[str, object]:
-    """Build the checkpoint-level contract for one explicit indexing policy."""
-    policy = normalize_channel_indexing(channel_indexing)
-    contract: dict[str, object] = {
-        "schema_version": 1,
-        "indexing": policy.value,
-        "embedding_capacity": channel_embedding_capacity(policy),
-    }
-    if policy is ChannelIndexing.SPATIAL_VOCABULARY:
-        contract["vocabulary"] = channel_vocabulary_contract()
-    return contract
