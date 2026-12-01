@@ -1,6 +1,6 @@
 import torch
 
-from pretrain.pipeline.metrics import LossTotals
+from eegx.metrics import LossTotals
 
 
 def test_batched_loss_reads_preserve_python_precision_order_and_detach():
@@ -27,7 +27,7 @@ def test_batched_loss_reads_preserve_python_precision_order_and_detach():
 def test_binary_metrics_keep_accuracy_and_f1_averages_distinct():
     import numpy as np
     import pytest
-    from pretrain.pipeline.metrics import classification
+    from eegx.metrics import classification
 
     labels = np.array([0, 0, 0, 0, 0, 1])
     positive = np.array([0.1, 0.2, 0.3, 0.7, 0.8, 0.9])
@@ -45,7 +45,7 @@ def test_binary_metrics_keep_accuracy_and_f1_averages_distinct():
 def test_multiclass_f1_has_explicit_averages_without_binary_f1():
     import numpy as np
     from sklearn.metrics import f1_score
-    from pretrain.pipeline.metrics import classification
+    from eegx.metrics import classification
 
     labels = np.array([0, 0, 0, 1, 1, 2])
     predicted = np.array([0, 0, 1, 1, 2, 2])

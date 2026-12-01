@@ -1,13 +1,13 @@
 import pytest
 import torch
 
-from pretrain.objectives import DEFAULT_HYDRA
-from pretrain.models.factory import Classifier, assert_all_rms, create_model, masks
+from eegx.objectives import DEFAULT_HYDRA
+from eegx.model.factory import Classifier, assert_all_rms, create_model, masks
 
 
 def test_rms_backend_routes_all_model_norms_and_binds_checkpoint():
-    from pretrain.models.attention import MultiHeadAttention
-    from pretrain.normalization import RMSNorm
+    from eegx.model.attention import MultiHeadAttention
+    from eegx.normalization import RMSNorm
 
     config = {"depth": 2, "width": 32, "input_samples": 256, "objective": None}
     torch.manual_seed(241)
@@ -42,7 +42,7 @@ def test_rms_backend_routes_all_model_norms_and_binds_checkpoint():
 def test_attention_backend_preserves_the_selected_equation(normalization):
     import copy
 
-    from pretrain.models.attention import MultiHeadAttention
+    from eegx.model.attention import MultiHeadAttention
 
     manual = MultiHeadAttention(2, 16, dropout=0).eval()
     manual.qk_normalization = normalization

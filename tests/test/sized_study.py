@@ -9,7 +9,7 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
-from tools.queue import prepare, run, capacity, process
+from tools.model_study import prepare, run, capacity, process
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ def committed_source(monkeypatch):
         if command[:3] == ['git', 'ls-files', '-z']:
             tracked = original(command, **kwargs).decode().split('\0')
             tracked.extend(str(p.relative_to(prepare.ROOT)) for p in
-                           (prepare.ROOT / 'tools/queue').glob('*.py')
+                           (prepare.ROOT / 'tools/model_study').glob('*.py')
                            if str(p.relative_to(prepare.ROOT)) not in tracked)
             return '\0'.join(tracked).encode()
         return original(command, **kwargs)
@@ -32,7 +32,7 @@ def committed_source(monkeypatch):
 
 def test_size_queue_preserves_complete_study_and_uses_only_its_own_checkpoints(tmp_path, committed_source):
     manifest = prepare.prepare(tmp_path / 'large')
-    assert (Path(manifest['source']) / 'tools/queue/run.py').exists()
+    assert (Path(manifest['source']) / 'tools/model_study/run.py').exists()
     assert len(manifest['tasks']) == 73
     parents = {t['id']: t for t in manifest['tasks']}
     for task in manifest['tasks']:
@@ -138,7 +138,7 @@ if config.get('fail'): sys.exit(7)
     monkeypatch.setattr(run, 'validate', lambda *a: (manifest,
                          {'reservations': {'toy/pretrain': 1, 'toy/finetune': 1}}))
     monkeypatch.setattr(run, 'available', lambda *a: {0: 1})
-    monkeypatch.setattr('pretrain.train.read_config', lambda p: yaml.safe_load(Path(p).read_text()))
+    monkeypatch.setattr('eegx.runner.read_config', lambda p: yaml.safe_load(Path(p).read_text()))
     assert run.run(path) == int(fail)
     state = json.loads((tmp_path / 'queue-state.json').read_text())
     assert state['status']['pretrain'] == ('failed' if fail else 'complete')
@@ -165,7 +165,7 @@ def test_impossible_reservations_fail_before_dispatch_instead_of_waiting_forever
 def test_inference_benchmark_uses_declared_compute_policy_and_reports_batch_throughput(monkeypatch):
     from contextlib import contextmanager, nullcontext
     import torch
-    from tools.queue.benchmark import inference
+    from tools.model_study.benchmark import inference
 
     active = []
     config = {'precision': 'fp32', 'compute': {'matmul': 'tf32'}}
@@ -194,8 +194,8 @@ def test_inference_benchmark_uses_declared_compute_policy_and_reports_batch_thro
         def elapsed_time(self, other):
             return 8.0
 
-    monkeypatch.setattr('pretrain.compute.configure_compute', policy)
-    monkeypatch.setattr('pretrain.compute.autocast_context', lambda *args: nullcontext())
+    monkeypatch.setattr('eegx.compute.configure_compute', policy)
+    monkeypatch.setattr('eegx.compute.autocast_context', lambda *args: nullcontext())
     monkeypatch.setattr(torch.cuda, 'synchronize', lambda: None)
     monkeypatch.setattr(torch.cuda, 'Event', Event)
     result = inference(Model(), torch.zeros(64, 14, 256), torch.zeros(64, 14),

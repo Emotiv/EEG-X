@@ -5,11 +5,11 @@ import json
 import numpy as np
 import pytest
 
-from pretrain.metadata import fingerprint
-from pretrain.pipeline.dataset import PreparedWriter, read_metadata
-from pretrain.pipeline.dataset.provenance import load_provenance
-from pretrain.pipeline.prepare import prepare_adapter
-from pretrain.pipeline.preprocessing import profile
+from eegx.metadata import fingerprint
+from eegx.data.dataset import PreparedWriter, read_metadata
+from eegx.data.dataset.provenance import load_provenance
+from eegx.data.prepare import prepare_adapter
+from eegx.data.preprocessing import profile
 
 
 def publish(path, *, mutation=None, include=True):

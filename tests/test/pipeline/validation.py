@@ -3,11 +3,12 @@
 import torch
 from torch.nn import functional as F
 
-from pretrain.models.factory import create_model, masks
-from pretrain.pipeline.budget import NoGpuBudget
-from pretrain.pipeline.checkpoint import stream_seed
-from pretrain.pipeline.data import Windows, evaluation_batches
-from pretrain.pipeline.validation import measure
+from eegx.model.factory import create_model, masks
+from eegx.training.budget import NoGpuBudget
+from eegx.checkpoint import stream_seed
+from eegx.data.dataset import Windows
+from eegx.data.batching import evaluation_batches
+from eegx.training.validation import measure
 from tests.test.pipeline.data import prepared_fixture
 
 

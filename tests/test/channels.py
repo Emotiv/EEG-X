@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from pretrain.channel_identity import ChannelVocabularyError, load_channel_vocabulary
+from eegx.channel_identity import ChannelVocabularyError, load_channel_vocabulary
 
 
 def test_electrode_aliases_share_one_physical_identity():

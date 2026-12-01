@@ -11,7 +11,7 @@ export PYTHONUNBUFFERED=1
 
 run_config() {
     printf 'Running %s\n' "$1"
-    "$python_bin" Main.py --config "$config_dir/$1.yaml"
+    "$python_bin" main.py train --config "$config_dir/$1.yaml"
 }
 
 run_config eegx

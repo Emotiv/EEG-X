@@ -2,8 +2,8 @@ dataset: ../data/crowdsourced.h5
 output: ../.runs/eegx-fixed-v1/in_domain/crowdsourced/pretrain
 stage: pretrain
 checkpoint: null
-device: cuda:1
-budget: ../.runs/eegx-fixed-v1/usage/gpu1
+device: cuda:0
+budget: ../.runs/eegx-fixed-v1/usage/gpu0
 resume: null
 depth: 8
 width: 64

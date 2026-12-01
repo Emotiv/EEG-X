@@ -2,7 +2,7 @@
 
 import json
 
-from pretrain.workspace import CLASSIFICATION_METRICS, configure, unresolved_bindings
+from eegx.workspace import CLASSIFICATION_METRICS, configure, unresolved_bindings
 
 
 def original_spec():
@@ -199,7 +199,7 @@ def test_shared_overview_does_not_force_classifier_panels_onto_pretraining_runs(
 
 def test_test_panel_repair_preserves_user_grouping_and_run_selection():
     import copy
-    from pretrain.workspace import configure_test_panels
+    from eegx.workspace import configure_test_panels
 
     spec = original_spec()
     spec['section']['workspaceSettings'] = {'shouldAutoGeneratePanels': True, 'linePlot': {}}
@@ -244,7 +244,7 @@ def test_automatic_test_panels_are_valid_when_final_scores_have_history():
 
 
 def test_probe_audit_catches_metrics_hidden_by_balanced_accuracy_only_views():
-    from pretrain.workspace import line, section
+    from eegx.workspace import line, section
 
     spec = original_spec()
     spec['section']['panelBankConfig']['sections'] = [
@@ -279,7 +279,7 @@ def test_publish_command_does_not_reinsert_classifier_bars_into_shared_overview(
     from types import SimpleNamespace
     import sys
     import wandb
-    from pretrain import workspace
+    from eegx import workspace
 
     node = {'id': 'view-id', 'name': 'personal', 'displayName': 'Personal',
             'spec': json.dumps(original_spec())}

@@ -99,7 +99,7 @@ Use Python 3.12 or 3.13. Install the pinned environment:
 
 ```sh
 uv sync --locked --dev
-uv run --locked --no-active python Main.py --help
+uv run --locked --no-active python main.py --help
 ```
 
 ## Data
@@ -138,18 +138,45 @@ PYTHON
 To rebuild from the earlier prepared corpus, use the saved protocol:
 
 ```sh
-uv run --locked --no-active python -m pretrain.pipeline.release \
+uv run --locked --no-active python main.py split \
   --source /path/to/original-prepared-data \
   --output .runs/rebuilt-data --protocol data/protocol.json
 ```
 
 The output directory must be new. Copy its HDF5 files into `data/` to use the
 configs below. The builder preserves signal values and audits all window hashes.
-For native recording preparation, see `python -m pretrain.pipeline.prepare --help`.
+For native recording preparation, see `python main.py prepare --help`.
+
+## Project layout
+
+```text
+EEG-X/
+├── eegx/                     # Model, data and training code
+│   ├── model/                # EEG-X architecture and spatial encoding
+│   ├── data/                 # Dataset adapters, preprocessing and splits
+│   ├── training/             # Pretraining, fine-tuning and evaluation
+│   ├── optimizers/           # Training optimizers
+│   ├── normalization/        # PyTorch and CUDA normalization
+│   ├── senloc_file/          # Electrode positions and channel identities
+│   └── runner.py             # Validate configuration and start runs
+├── configs/                  # YAML configurations for each experiment
+├── data/                     # Dataset release metadata and split protocol
+├── tools/model_study/        # Model-size comparison and FLOP tools
+├── tests/                    # Automated checks
+├── docs/                     # Model and project documentation
+├── notebooks/                # Exploratory notebooks
+├── Figs/                     # Figures used in the documentation
+├── main.py                   # Train, prepare and split commands
+├── run_paper.sh              # Run the paper experiments in order
+├── pyproject.toml            # Python dependencies and tool settings
+└── README.md                 # Project overview and usage
+```
 
 ## Reproduce training
 
-In `configs/`, set the local device, output, budget and W&B account.
+Configs default to `cuda:0`. Set `device` to the CUDA device visible to PyTorch
+(for example, `cuda:1` for the second visible GPU). In `configs/`, also set the
+output, budget and W&B account for your machine.
 Paths resolve beside each YAML. Keep dataset identities, saved splits and training
 settings unchanged. Use the existing budget ledger for an ongoing study.
 Authenticate with `wandb login`, or set `wandb.enabled: false` for local logs.
@@ -161,8 +188,8 @@ For a new study, initialize the budget at the path configured in YAML:
 
 ```sh
 uv run --locked --no-active python - <<'PYTHON'
-from pretrain.pipeline.budget import Budget
-Budget(".runs/eegx-fixed-v1/usage/gpu1").initialize()
+from eegx.training.budget import Budget
+Budget(".runs/eegx-fixed-v1/usage/gpu0").initialize()
 PYTHON
 ```
 
@@ -180,7 +207,7 @@ TUAB source before cross-domain evaluation. Logs remain in each run output.
 For a single stage:
 
 ```sh
-uv run --locked --no-active python Main.py --config configs/stew.yaml
+uv run --locked --no-active python main.py train --config configs/stew.yaml
 ```
 
 In-domain fine-tuning uses each seed's selected pretraining checkpoint.
@@ -191,9 +218,9 @@ YAMLs. Review its source and generated configs before measuring capacity or
 starting training. This preserves existing outputs and the saved data splits:
 
 ```sh
-python tools/queue/prepare.py --root .runs/eegx/d8w512 --depth 8 --width 512
-python .runs/eegx/d8w512/source/tools/queue/capacity.py --manifest .runs/eegx/d8w512/manifest.json
-python .runs/eegx/d8w512/source/tools/queue/run.py --manifest .runs/eegx/d8w512/manifest.json
+python tools/model_study/prepare.py --root .runs/eegx/d8w512 --depth 8 --width 512
+python .runs/eegx/d8w512/source/tools/model_study/capacity.py --manifest .runs/eegx/d8w512/manifest.json
+python .runs/eegx/d8w512/source/tools/model_study/run.py --manifest .runs/eegx/d8w512/manifest.json
 ```
 
 The queue uses both GPUs as measured peak memory allows. W&B records the model
@@ -221,7 +248,10 @@ validation balanced accuracy, then evaluate test once. Embedded test probes are 
 
 Each output saves resolved config, split identity, checkpoints, history and predictions.
 To resume, set a scalar `seed`, set `resume` to its `training/last.pth`, and use a fresh
-output with the same source, environment, data and training settings.
+output with the same training settings and saved dataset split. Resume restores optimizer
+state and training progress. Use `checkpoint` with a compatible `training/best.pth` to
+start linear probing or fine-tuning. Source and software versions are recorded for
+reproduction. A different source revision alone does not prevent loading a checkpoint.
 
 ## Checks
 
@@ -229,4 +259,4 @@ output with the same source, environment, data and training settings.
 uv run --locked --no-active python -m pytest -q
 ```
 
-Prepared-data recipe and catalog names describe the signal operations and sample policy. Validation checks the recorded operations and catalog content, so historical display names do not require rewriting existing datasets. Source and checkpoint hashes remain strict; use a matching frozen source snapshot to resume an existing run.
+Prepared-data recipe and catalog names describe the signal operations and sample policy. Validation checks the recorded operations and catalog content, so historical display names do not require rewriting existing datasets.

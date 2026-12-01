@@ -4,10 +4,10 @@ import h5py
 import pytest
 import torch
 
-from pretrain.pipeline.checkpoint import contract, save
-from pretrain.pipeline.data import Windows
-from pretrain.pipeline.exports import export, load
-from pretrain.models.factory import create_model
+from eegx.checkpoint import contract, save
+from eegx.data.dataset import Windows
+from eegx.training.exports import export, load
+from eegx.model.factory import create_model
 from tests.test.pipeline.data import prepared_fixture
 
 
@@ -37,7 +37,7 @@ def test_release_encoder_round_trip_matches_selected_weights(tmp_path, monkeypat
     assert not (tmp_path / "altered-data-release").exists()
     with h5py.File(manifest, "r+") as handle:
         handle["metadata"][()] = original
-    from pretrain.pipeline import exports
+    from eegx.training import exports
 
     sha256 = exports.sha256_file
     monkeypatch.setattr(

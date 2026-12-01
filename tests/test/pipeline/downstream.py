@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 import torch
 
-from pretrain.pipeline import finetuning, linear_probe, training
-from pretrain.pipeline.budget import BudgetStop, NoGpuBudget
-from pretrain.pipeline.data import Windows
-from pretrain.tracking import Tracker
+from eegx.training import finetuning, linear_probe, pretrain as training
+from eegx.training.budget import BudgetStop, NoGpuBudget
+from eegx.data.dataset import Windows
+from eegx.tracking import Tracker
 from tests.test.tracking import RecordedRun
 from tests.test.pipeline.data import prepared_fixture
 from tests.test.pipeline.training import configuration
@@ -40,7 +40,8 @@ def test_finetuning_uses_declared_batches_and_resumes_during_validation(tmp_path
         "logical_batch"
     ]
     assert observed_rates[0] == pytest.approx(
-        finetuning.learning_rate(1 / updates, config["epochs"], warmup=config["warmup_epochs"])
+        finetuning.warmup_cosine(1 / updates, config["epochs"], config["warmup_epochs"],
+                                peak_lr=finetuning.PEAK_LR, minimum_lr=finetuning.MINIMUM_LR)
     )
     receipt = json.loads((tmp_path / "whole" / "run.json").read_text())
     assert receipt["resolved"]["scheduler"]["warmup_epochs"] == config["warmup_epochs"]
@@ -175,3 +176,37 @@ def test_finetuning_stops_after_validation_patience(tmp_path, monkeypatch):
     assert last["state"]["epoch"] == 6
     assert last["state"]["bad_epochs"] == 5
     assert torch.load(output / "best.pth", weights_only=True)["epoch"] == 1
+
+
+@pytest.mark.parametrize("stage", ["pretrain", "finetune"])
+def test_resume_validates_and_recovers_selected_checkpoint(tmp_path, stage):
+    from eegx.checkpoint import save_selected
+
+    manifest = prepared_fixture(tmp_path / "data")
+    config = configuration()
+    output = tmp_path / "partial"
+    if stage == "pretrain":
+        run, args = training.run, (config, manifest)
+    else:
+        source = training.run(config, manifest, tmp_path / "source")
+        run, args = finetuning.run, (config, manifest, source)
+    run(*args, output)
+    last = output / "last.pth"
+
+    best = torch.load(output / "best.pth", weights_only=True)
+    (output / "best.pth").unlink()
+    with pytest.raises(ValueError, match="selected checkpoint"):
+        run(*args, tmp_path / "missing", resume=last)
+    torch.save({**best, "contract": {}}, output / "best.pth")
+    with pytest.raises(ValueError, match="selected checkpoint"):
+        run(*args, tmp_path / "wrong-contract", resume=last)
+    torch.save({**best, "epoch": best["epoch"] + 1}, output / "best.pth")
+    with pytest.raises(ValueError, match="selected checkpoint"):
+        run(*args, tmp_path / "wrong-epoch", resume=last)
+
+    torch.save(best, output / "best.pth")
+    save_selected(output / "best.pth", {**best, "epoch": best["epoch"] + 1})
+    run(*args, tmp_path / "recovered", resume=last)
+    recovered = torch.load(tmp_path / "recovered" / "best.pth", weights_only=True)
+    assert recovered["epoch"] == best["epoch"]
+    assert recovered["contract"] == best["contract"]

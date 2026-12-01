@@ -1,15 +1,28 @@
-# EEG-X reproduction context
+# EEG-X context
 
-The repository trains EEG-X from prepared HDF5 datasets. Main.py accepts one YAML configuration. Public stages are pretrain, linear_probe and finetune.
+EEG-X trains and evaluates an EEG model from prepared HDF5 datasets. `main.py`
+provides the `train`, `prepare` and `split` commands. YAML configurations define
+pretraining, linear probing and fine-tuning runs. Paper configurations default to
+`cuda:0`; GPU usage is tracked in the configured budget ledger.
 
-The eegx-fixed-v1 release defines one frozen subject-wise split per dataset. Training seeds 241, 242 and 243 vary model and training randomness only. TUAB/TUEV preserve official test; derive validation from official train only. STEW uses split 241, DREAMER split 242, other targets split 241. Reuse these partitions across model comparisons. Duplicate-linked subjects remain in the same partition. The current release metadata lives in data/. README.md describes reproduction; docs/model.md describes the model. Native preprocessing and sample-catalog rules remain embedded in each HDF5 file.
+The model uses raw and STFT patch features, fixed 3D electrode positions, a
+context encoder and a Predictor. Pretraining reconstructs masked raw patches and
+uses a Soft DiCT objective. Select pretraining checkpoints by validation raw MSE
+and classification checkpoints by validation balanced accuracy. Test scores do
+not select checkpoints.
 
-The primary model uses the hybrid raw/STFT tokenizer, spatial electrode identities, context encoder, active Predictor and raw-MSE plus full-dictionary Soft DiCT objective. Pretraining selects minimum validation raw MSE. Classification selects maximum validation balanced accuracy. Test scores never guide checkpoint selection. Historical test scores selected the STEW and DREAMER splits, so those protocol choices are explicitly exploratory.
+The `eegx-fixed-v1` dataset release defines subject-wise splits shared across
+model comparisons. TUAB and TUEV retain their official test sets. Training seeds
+change model and training randomness, not the saved splits. Cross-domain linear
+probes and fine-tuning use a selected TUAB source checkpoint. STEW and DREAMER
+split choices are exploratory because historical test scores informed them.
 
-In-domain linear probes run inside pretraining. Their validation and diagnostic test trends use linear_probe/val and linear_probe/test. Cross-domain targets use independent linear probes and fine-tuning from one selected TUAB source checkpoint trained only on official training subjects.
+`run_paper.sh` runs the study configurations sequentially in dependency order.
+In-domain probes can run during pretraining; cross-domain probes run separately.
+W&B records metrics and logs, while checkpoints stay local unless upload is
+explicitly enabled. Preserve existing GPU budget ledgers, unrelated workloads and
+historical experiment outputs.
 
-W&B logs one run per experiment and seed. Checkpoints remain local unless wandb.upload_checkpoints is explicitly enabled. Metrics, confusion matrices, system metrics and console logs remain enabled independently of cloud checkpoint storage. Final classifier test scores have one history event and matching summary values, so automated workspaces discover them. Shared workspaces use native chart discovery; stage-specific saved views may use explicit panels. Group distinct completed seeds by domain, stage, task and model while keeping the same recipe.
-
-The paired study has 73 tracked runs: all eight datasets have in-domain pretraining and fine-tuning; the four cross-domain targets reuse exactly those same HDF5 files and train/validation/test indices. The public launcher run_paper.sh executes the YAML configurations sequentially in dependency order and stops on failure. Main.py runs each configuration's training seeds sequentially. Pretraining microbatch and global batch are 256; downstream batches are 64. GPU accounting remains in the training pipeline. Preserve existing budget ledgers and never stop unrelated workloads. Historical queues, their source snapshots and ledgers remain immutable in local experiment outputs; they are not part of the public launcher.
-
-Source, configuration, software, data release, split, random state and selected-checkpoint provenance remain part of reproducible outputs. Local raw data, generated HDF5 files, checkpoints and private manuscripts are excluded from publication.
+Dataset identity, splits, configuration, random state, software and checkpoint
+provenance are recorded with runs. Raw data, generated HDF5 files and checkpoints
+are not committed to the repository.

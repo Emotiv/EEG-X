@@ -1,10 +1,10 @@
 import numpy as np
 import torch
 
-from pretrain.pipeline.budget import NoGpuBudget
-from pretrain.pipeline.data import Windows
-from pretrain.pipeline.examples import save
-from pretrain.models.factory import create_model
+from eegx.training.budget import NoGpuBudget
+from eegx.data.dataset import Windows
+from eegx.training.examples import save
+from eegx.model.factory import create_model
 from tests.test.pipeline.data import prepared_fixture
 
 

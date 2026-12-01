@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from pretrain.pipeline.budget import Budget, BudgetStop
+from eegx.training.budget import Budget, BudgetStop
 
 
 def test_production_budget_charges_setup_once_and_reports_it(tmp_path, monkeypatch):
@@ -13,7 +13,7 @@ def test_production_budget_charges_setup_once_and_reports_it(tmp_path, monkeypat
     saved = json.loads((root / "budget.json").read_text())
     assert saved["used_seconds"] == saved["setup_seconds"] == 300
     clock = [10.0]
-    monkeypatch.setattr("pretrain.pipeline.budget.time.perf_counter", lambda: clock[0])
+    monkeypatch.setattr("eegx.training.budget.time.perf_counter", lambda: clock[0])
     for _ in range(2):
         with Budget(root, setup_seconds=300).lease():
             clock[0] += 1
@@ -33,7 +33,7 @@ def test_existing_ledger_is_preserved_when_setup_is_already_charged(tmp_path):
 
 def test_shared_budget_excludes_cpu_and_enforces_cap(tmp_path, monkeypatch):
     clock = [10.0]
-    monkeypatch.setattr("pretrain.pipeline.budget.time.perf_counter", lambda: clock[0])
+    monkeypatch.setattr("eegx.training.budget.time.perf_counter", lambda: clock[0])
     budget = Budget(tmp_path, gpu_hours=1 / 3600)
     with budget.lease():
         budget.check()
@@ -57,7 +57,7 @@ def test_shared_budget_excludes_cpu_and_enforces_cap(tmp_path, monkeypatch):
 
 def test_four_leases_charge_one_gpu_once_and_keep_other_owners(tmp_path, monkeypatch):
     clock = [10.0]
-    monkeypatch.setattr("pretrain.pipeline.budget.time.perf_counter", lambda: clock[0])
+    monkeypatch.setattr("eegx.training.budget.time.perf_counter", lambda: clock[0])
     budgets = [Budget(tmp_path, max_concurrent=4, device="GPU-one") for _ in range(4)]
     with budgets[0].lease():
         clock[0] += 1
@@ -131,7 +131,7 @@ def test_four_real_processes_share_ledger_and_recover_a_crashed_owner(tmp_path):
 
 def test_explicit_uncapped_ledger_keeps_accounting_and_safe_stop(tmp_path, monkeypatch):
     clock = [10.0]
-    monkeypatch.setattr("pretrain.pipeline.budget.time.perf_counter", lambda: clock[0])
+    monkeypatch.setattr("eegx.training.budget.time.perf_counter", lambda: clock[0])
     Budget(tmp_path, gpu_hours=None).initialize()
     budget = Budget.from_ledger(tmp_path)
     with budget.stop_on_signals(), budget.lease():

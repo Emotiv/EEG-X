@@ -6,16 +6,16 @@ import h5py
 import numpy as np
 import pytest
 
-from pretrain.metadata import fingerprint
-from pretrain.pipeline.dataset import DatasetReference, PreparedWriter, Windows, read_metadata
-from pretrain.pipeline.dataset.schema import array_hash, bank_fingerprint
-from pretrain.pipeline.preprocessing import profile
+from eegx.metadata import fingerprint
+from eegx.data.dataset import DatasetReference, PreparedWriter, Windows, read_metadata
+from eegx.data.dataset.schema import array_hash, bank_fingerprint
+from eegx.data.preprocessing import profile
 
 
 @pytest.mark.parametrize("change", [None, "pilot", "overlap", "duplicates", "stride_samples"])
 def test_paper_catalog_validates_content_instead_of_historical_display_name(change):
-    from pretrain.pipeline.dataset.catalog import sampling
-    from pretrain.pipeline.splits import validate_run_dataset
+    from eegx.data.dataset.catalog import sampling
+    from eegx.data.splits import validate_run_dataset
 
     policy = sampling("stew")
     policy["name"] = "historical_catalog_display_name"

@@ -10,11 +10,11 @@ import numpy as np
 import pytest
 import yaml
 
-from pretrain.metadata import fingerprint
-from pretrain.pipeline.data import PreparedWriter
-from pretrain.pipeline.preprocessing import profile
-from pretrain.pipeline.adapters.crowdsourced import CHANNELS
-from pretrain.pipeline.adapters.tuab import CHANNELS as TUAB_CHANNELS
+from eegx.metadata import fingerprint
+from eegx.data.dataset import PreparedWriter
+from eegx.data.preprocessing import profile
+from eegx.data.adapters.crowdsourced import CHANNELS
+from eegx.data.adapters.tuab import CHANNELS as TUAB_CHANNELS
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -86,7 +86,7 @@ def invoke(config, manifest, output, *, stage="pretrain", checkpoint=None, **ove
         )
     )
     return subprocess.run(
-        [sys.executable, "Main.py", "--config", str(config)],
+        [sys.executable, "main.py", "train", "--config", str(config)],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -164,10 +164,10 @@ def test_main_accepts_the_matching_paper_source(tmp_path, source_task, target_ta
     assert not (paper_output / "wandb.json").exists()
 
 
-def test_fused_norm_checkpoint_transfers_to_probe_and_finetune(tmp_path):
+def test_older_fused_norm_checkpoint_transfers_to_probe_and_finetune(tmp_path):
     import torch
 
-    from pretrain.pipeline.downstream import classifier
+    from eegx.training.downstream import classifier
 
     source = dataset(tmp_path / "source", "dreamer_arousal")
     config = tmp_path / "run.yaml"
@@ -177,6 +177,8 @@ def test_fused_norm_checkpoint_transfers_to_probe_and_finetune(tmp_path):
     payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
     assert payload["config"]["normalization_backend"] == "triton"
     assert payload["model"]["_extra_state"]["normalization_backend"] == "triton"
+    payload["contract"].update(source="older-source", triton="older-triton")
+    torch.save(payload, checkpoint)
     model, _ = classifier(checkpoint, 2, 241)
     assert model.encoder.normalization_backend == "triton"
     assert model.head[0].backend == "triton"
@@ -191,10 +193,10 @@ def test_fused_norm_checkpoint_transfers_to_probe_and_finetune(tmp_path):
 def test_downstream_backend_option_applies_to_an_existing_native_checkpoint(tmp_path):
     import torch
 
-    from pretrain.models.attention import MultiHeadAttention
-    from pretrain.normalization import RMSNorm
-    from pretrain.pipeline.dataset import DatasetReference, Windows
-    from pretrain.pipeline.downstream import classifier
+    from eegx.model.attention import MultiHeadAttention
+    from eegx.normalization import RMSNorm
+    from eegx.data.dataset import DatasetReference, Windows
+    from eegx.training.downstream import classifier
 
     source = dataset(tmp_path / "source", "dreamer_arousal")
     config = tmp_path / "run.yaml"
@@ -266,7 +268,7 @@ def test_tuab_source_encoder_is_shared_by_target_seeds_in_both_downstream_modes(
 
 def test_checkpoint_contract_detects_an_actual_triton_runtime_change(monkeypatch):
     from importlib import metadata
-    from pretrain.pipeline.checkpoint import software_contract
+    from eegx.checkpoint import software_contract
 
     original = metadata.version
     before = software_contract()
@@ -314,13 +316,13 @@ def test_same_target_supports_both_domains_with_identical_saved_membership(tmp_p
 
 def test_public_yaml_binds_transfer_to_declared_source_release_and_bank(tmp_path, monkeypatch):
     import torch
-    from pretrain.pipeline import finetuning
-    from pretrain.pipeline.checkpoint import contract, dataset_identity
-    from pretrain.pipeline.dataset import DatasetReference, read_metadata
-    from pretrain.pipeline.release.build import build_release
-    from pretrain.pipeline.training import resolve_training_config
-    from pretrain.models.factory import create_model
-    from pretrain.train import run_config
+    from eegx.training import finetuning
+    from eegx.checkpoint import contract, dataset_identity
+    from eegx.data.dataset import DatasetReference, read_metadata
+    from eegx.data.release.build import build_release
+    from eegx.training.pretrain import resolve_training_config
+    from eegx.model.factory import create_model
+    from eegx.runner import run_config
     from tests.test.pipeline.release import official_fixture
 
     old = official_fixture(tmp_path / "old")
@@ -365,11 +367,11 @@ def test_public_yaml_binds_transfer_to_declared_source_release_and_bank(tmp_path
     assert observed == [True]
     assert not list(tmp_path.glob("wrong-*/training"))
 
-    from pretrain.pipeline.downstream import validate_pretraining_source
+    from eegx.training.downstream import validate_pretraining_source
     config["purpose"] = "paper_finetune"
     with pytest.raises(ValueError, match="requires source_dataset"):
         validate_pretraining_source(payload, config, read_metadata(target), mode="finetune")
-    from pretrain.pipeline.splits import validate_run_dataset
+    from eegx.data.splits import validate_run_dataset
     config["purpose"] = "paper_pretrain"
     with pytest.raises(ValueError, match="exclude official test"):
         validate_run_dataset(config, pooled)
@@ -377,9 +379,9 @@ def test_public_yaml_binds_transfer_to_declared_source_release_and_bank(tmp_path
 
 def test_frozen_revision_uses_snapshot_receipt_and_rejects_changed_contract(tmp_path, monkeypatch):
     import json
-    from pretrain.pipeline import checkpoint
+    from eegx import checkpoint
 
-    monkeypatch.setattr(checkpoint, '__file__', str(tmp_path / 'pretrain/pipeline/checkpoint.py'))
+    monkeypatch.setattr(checkpoint, '__file__', str(tmp_path / 'eegx/checkpoint.py'))
     monkeypatch.setattr(checkpoint, 'software_contract', lambda: {'source': 'frozen'})
     receipt = tmp_path / 'source-revision.json'
     receipt.write_text(json.dumps({'commit': 'snapshot-commit', 'dirty': False,

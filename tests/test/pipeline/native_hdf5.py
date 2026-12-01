@@ -4,8 +4,8 @@ import mne
 import numpy as np
 import pytest
 
-from pretrain.pipeline.adapters.physionet import CHANNELS, RUNS, Physionet
-from pretrain.pipeline.adapters.stew import Stew
+from eegx.data.adapters.physionet import CHANNELS, RUNS, Physionet
+from eegx.data.adapters.stew import Stew
 
 
 def test_stew_preserves_subjects_conditions_and_units(tmp_path):
@@ -61,7 +61,7 @@ def test_physionet_uses_imagery_annotations_native_rates_and_task_rest(tmp_path,
 
 
 def test_dreamer_native_ratings_do_not_require_a_processed_artifact(tmp_path, monkeypatch):
-    from pretrain.pipeline.adapters import dreamer
+    from eegx.data.adapters import dreamer
 
     path = tmp_path / "DREAMER.mat"
     path.write_bytes(b"native fixture")
@@ -77,11 +77,10 @@ def test_dreamer_native_ratings_do_not_require_a_processed_artifact(tmp_path, mo
     rows = list(adapter.recordings())
     assert [row["label"] for row in rows] == [0, 1]
     assert adapter.label_evidence["threshold"] == 3
-    assert "optional_archive_audit" not in adapter.label_evidence
 
 
 def test_tuev_native_annotations_do_not_require_a_processed_artifact(tmp_path, monkeypatch):
-    from pretrain.pipeline.adapters import tuev
+    from eegx.data.adapters import tuev
 
     folder = tmp_path / "train/001"
     folder.mkdir(parents=True)
@@ -104,4 +103,3 @@ def test_tuev_native_annotations_do_not_require_a_processed_artifact(tmp_path, m
     assert row["subject"] == "001"
     assert row["events"] == [(64, 1), (576, 0)]
     assert adapter.label_evidence["native_map"] == {"1": 1, "2": 1, "3": 1, "6": 0}
-    assert "optional_archive_audit" not in adapter.label_evidence

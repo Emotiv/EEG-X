@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from pretrain.channel_identity import load_channel_vocabulary
-from pretrain.models.position import FixedChannelEmbedding
+from eegx.channel_identity import load_channel_vocabulary
+from eegx.model.position import FixedChannelEmbedding
 
 
 @pytest.mark.parametrize("width", [64, 128, 512])

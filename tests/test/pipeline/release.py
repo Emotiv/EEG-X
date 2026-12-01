@@ -7,12 +7,12 @@ import numpy as np
 import pytest
 import yaml
 
-from pretrain.metadata import fingerprint
-from pretrain.pipeline.dataset import DatasetReference, PreparedWriter, Windows, read_metadata
-from pretrain.pipeline.dataset.schema import bank_fingerprint
-from pretrain.pipeline.preprocessing import profile
-from pretrain.pipeline.release.build import build_release
-from pretrain.train import run_config
+from eegx.metadata import fingerprint
+from eegx.data.dataset import DatasetReference, PreparedWriter, Windows, read_metadata
+from eegx.data.dataset.schema import bank_fingerprint
+from eegx.data.preprocessing import profile
+from eegx.data.release.build import build_release
+from eegx.runner import run_config
 
 
 def official_fixture(folder):
@@ -86,9 +86,9 @@ def test_official_test_cannot_be_added_to_source_even_with_updated_hashes(tmp_pa
 
 def test_two_training_seeds_use_identical_indices_and_different_initial_weights(tmp_path):
     _, dataset, _ = publish(tmp_path)
-    from pretrain.pipeline.checkpoint import set_seed
-    from pretrain.models.factory import create_model
-    from pretrain.pipeline.training import resolve_training_config
+    from eegx.checkpoint import set_seed
+    from eegx.model.factory import create_model
+    from eegx.training.pretrain import resolve_training_config
 
     memberships, weights = [], []
     for seed in (242, 243):
@@ -115,10 +115,11 @@ def test_main_selects_requested_bank_before_initial_metadata_read(tmp_path, monk
     seen = []
 
     def training(config, selected, output, **kwargs):
-        seen.append((config["seed"], selected.seed, read_metadata(selected)["subjects"]))
+        metadata = read_metadata(selected)
+        seen.append((config["seed"], metadata["split_seed"], metadata["subjects"]))
         return {"status": "complete"}
 
-    monkeypatch.setattr("pretrain.pipeline.training.run", training)
+    monkeypatch.setattr("eegx.training.pretrain.run", training)
     run_config(path)
     assert seen[0][:2] == (242, 241)
     assert seen[0][2] == read_metadata(dataset)["subjects"]

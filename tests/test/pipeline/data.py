@@ -4,9 +4,9 @@ import h5py
 import numpy as np
 import pytest
 
-from pretrain.pipeline.data import PreparedWriter, Windows
-from pretrain.pipeline.preprocessing import preprocess, profile
-from pretrain.pipeline.dataset import read_metadata
+from eegx.data.dataset import PreparedWriter, Windows
+from eegx.data.preprocessing import preprocess, profile
+from eegx.data.dataset import read_metadata
 
 
 def prepared_fixture(root):
@@ -59,7 +59,8 @@ def test_early_loader_exit_drains_only_inflight_batches(tmp_path):
         import sys
         import torch
         from torch.utils.data import Dataset
-        from pretrain.pipeline.data import Windows, batches
+        from eegx.data.dataset import Windows
+        from eegx.data.batching import batches
 
         class CountedWindows(Dataset):
             def __init__(self, path, trace):
@@ -100,11 +101,11 @@ def test_managed_loader_preserves_native_batch_order_and_rng(tmp_path, workers, 
     import torch
     from torch.utils.data import DataLoader
 
-    from pretrain.pipeline.data import batches, collate
+    from eegx.data.batching import batches
 
     view = Windows(prepared_fixture(tmp_path / "source"), "train")
     reference = DataLoader(
-        view, batch_size=7, shuffle=shuffle, drop_last=False, collate_fn=collate,
+        view, batch_size=7, shuffle=shuffle, drop_last=False,
         generator=torch.Generator().manual_seed(241), num_workers=workers,
         multiprocessing_context="spawn" if workers else None,
     )
@@ -183,7 +184,7 @@ def test_preprocessing_is_recording_level_and_resampled():
 
 
 def test_seed_bank_pools_official_partitions_and_preserves_signal_hashes(tmp_path):
-    from pretrain.pipeline.splits import select_split
+    from eegx.data.splits import select_split
 
     source = prepared_fixture(tmp_path / "source")
     original = read_metadata(source)
@@ -205,7 +206,7 @@ def test_seed_bank_pools_official_partitions_and_preserves_signal_hashes(tmp_pat
 
 
 def test_upstream_rasr_evidence_is_optional_but_input_contract_is_checked(tmp_path):
-    from pretrain.pipeline.splits import validate_prepared_input
+    from eegx.data.splits import validate_prepared_input
 
     manifest = prepared_fixture(tmp_path / "data")
     metadata = read_metadata(manifest)

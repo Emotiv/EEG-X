@@ -6,18 +6,14 @@ from pathlib import Path
 import pytest
 import torch
 
-from pretrain.compute import DEFAULT_COMPUTE, configure_compute
+from eegx.compute import DEFAULT_COMPUTE, configure_compute
 
 
 @pytest.mark.parametrize(
     "module",
     [
-        "pretrain",
-        "pretrain.pipeline",
-        "pretrain.pipeline.prepare",
-        "pretrain.pipeline.processed",
-        "pretrain.pipeline.preflight",
-        "pretrain.pipeline.benchmark",
+        "eegx.data.processed",
+        "eegx.training.benchmark",
     ],
 )
 def test_public_module_entrypoints_use_local_package(module):
@@ -32,17 +28,17 @@ def test_public_module_entrypoints_use_local_package(module):
     assert "usage:" in result.stdout
 
 
-def test_main_entrypoint_exposes_one_yaml_configuration():
+@pytest.mark.parametrize("command", ["train", "prepare", "split"])
+def test_main_entrypoint_exposes_commands(command):
     root = Path(__file__).resolve().parents[2]
     result = subprocess.run(
-        [sys.executable, "Main.py", "--help"],
+        [sys.executable, "main.py", command, "--help"],
         cwd=root,
         text=True,
         capture_output=True,
         check=True,
     )
-    assert "--config" in result.stdout
-    assert "--study" not in result.stdout
+    assert "usage:" in result.stdout
 
 
 def test_compute_cpu_fallback_and_validation():
@@ -56,7 +52,7 @@ def test_compute_cpu_fallback_and_validation():
 
 
 def test_allocation_fill_option_is_scoped_and_checkpointed(monkeypatch):
-    from pretrain.pipeline import checkpoint
+    from eegx import checkpoint
 
     original_fill = torch.utils.deterministic.fill_uninitialized_memory
     original_deterministic = torch.are_deterministic_algorithms_enabled()

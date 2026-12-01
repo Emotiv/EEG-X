@@ -8,11 +8,12 @@ import numpy as np
 import pytest
 import torch
 
-from pretrain.metadata import fingerprint
-from pretrain.pipeline.data import PreparedWriter, Windows, batches
-from pretrain.pipeline.dataset import DatasetReference, read_metadata
-from pretrain.pipeline.preprocessing import profile
-from pretrain.pipeline.splits import select_split
+from eegx.metadata import fingerprint
+from eegx.data.dataset import PreparedWriter, Windows
+from eegx.data.batching import batches
+from eegx.data.dataset import DatasetReference, read_metadata
+from eegx.data.preprocessing import profile
+from eegx.data.splits import select_split
 from tests.test.pipeline.data import prepared_fixture
 
 
@@ -195,7 +196,7 @@ def test_final_metadata_is_validated_before_publication(tmp_path):
 
 
 def test_source_audit_is_captured_after_adapter_iteration(tmp_path):
-    from pretrain.pipeline.prepare import prepare_adapter
+    from eegx.data.prepare import prepare_adapter
 
     class Source:
         task, window_samples, channels = "fixture", 256, ["C1", "Pz"]

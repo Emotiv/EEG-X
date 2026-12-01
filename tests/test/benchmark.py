@@ -4,13 +4,13 @@ import copy
 
 import pytest
 
-from pretrain.pipeline.benchmark import (
+from eegx.training.benchmark import (
     BenchmarkComplete,
     UpdateTimer,
     benchmark,
     compare_benchmarks,
 )
-from pretrain.pipeline.budget import Budget, BudgetStop
+from eegx.training.budget import Budget, BudgetStop
 
 
 def benchmark_result():
@@ -66,8 +66,8 @@ def test_comparison_rejects_changed_measurement_conditions(field, value):
 
 def test_benchmark_counts_complete_updates_and_preserves_shared_usage(tmp_path, monkeypatch):
     clock = [10.0]
-    monkeypatch.setattr("pretrain.pipeline.budget.time.perf_counter", lambda: clock[0])
-    monkeypatch.setattr("pretrain.pipeline.benchmark.time.perf_counter", lambda: clock[0])
+    monkeypatch.setattr("eegx.training.budget.time.perf_counter", lambda: clock[0])
+    monkeypatch.setattr("eegx.training.benchmark.time.perf_counter", lambda: clock[0])
     shared = Budget(tmp_path, gpu_hours=1)
     with shared.lease():
         timer = UpdateTimer(shared, updates=2, warmup=1, max_seconds=10, synchronize=lambda: None)
@@ -86,7 +86,7 @@ def test_benchmark_counts_complete_updates_and_preserves_shared_usage(tmp_path, 
 
 def test_benchmark_time_limit_stops_at_an_update_boundary(tmp_path, monkeypatch):
     clock = [10.0]
-    monkeypatch.setattr("pretrain.pipeline.budget.time.perf_counter", lambda: clock[0])
+    monkeypatch.setattr("eegx.training.budget.time.perf_counter", lambda: clock[0])
     with Budget(tmp_path, gpu_hours=1).lease() as shared:
         timer = UpdateTimer(shared, updates=20, warmup=1, max_seconds=1, synchronize=lambda: None)
         timer.check()
@@ -106,7 +106,7 @@ def test_benchmark_rejects_accumulation_before_selecting_gpu(tmp_path, monkeypat
     def unexpected_selection(*_):
         raise AssertionError("Batch contract must be checked before selecting a GPU")
 
-    monkeypatch.setattr("pretrain.pipeline.benchmark.available_gpu", unexpected_selection)
+    monkeypatch.setattr("eegx.training.benchmark.available_gpu", unexpected_selection)
     with pytest.raises(ValueError, match="one physical batch"):
         benchmark(
             {"logical_batch": 64, "microbatch": 4}, "unused", tmp_path / "out", tmp_path, gpu=1
@@ -120,7 +120,7 @@ def test_benchmark_rejects_an_invalid_device_before_any_gpu_query(tmp_path, gpu)
 
 
 def test_gpu_zero_reaches_the_availability_check(tmp_path, monkeypatch):
-    from pretrain.gpu import GpuBusy
+    from eegx.training.benchmark import GpuBusy
 
     (tmp_path / "budget.json").write_text("{}")
     selected = []
@@ -129,7 +129,7 @@ def test_gpu_zero_reaches_the_availability_check(tmp_path, monkeypatch):
         selected.append(gpu)
         raise GpuBusy("busy device")
 
-    monkeypatch.setattr("pretrain.pipeline.benchmark.available_gpu", unavailable)
+    monkeypatch.setattr("eegx.training.benchmark.available_gpu", unavailable)
     with pytest.raises(GpuBusy, match="busy device"):
         benchmark(
             {"logical_batch": 4, "microbatch": 4}, "unused", tmp_path / "out", tmp_path, gpu=0
